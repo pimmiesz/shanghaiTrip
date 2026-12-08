@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="th" class="nojs"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shanghai Trip 2026</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;1,500&amp;family=Noto+Serif+Thai:wght@500;600&amp;display=swap">
+<style>
+/* Layout: hero card (trip, flights, hotel) → segmented tabs → day pills + type filter → timeline cards with Metro panels */
+:root{
+  --sand:#DEC3B3; --mist:#D2DCE4; --fog:#E7EBEE; --oat:#E5D6CE; --linen:#F8F2EF;
+  /* Seaside Escape #29: #DEC3B3 sand · #D2DCE4 mist · #E7EBEE fog · #E5D6CE oat · #F8F2EF linen */
+  --bg:#F8F2EF; --card:#FFFFFF; --line:#E5D6CE; --line2:#D2DCE4;
+  --fg:#4A4340; --muted:#8C827D; --accent:#A8836F; --chip:#E5D6CE; --chipfg:#4A3A31;
+  --metro:#E7EBEE; --metrofg:#55687A; --ok:#7A9484; --soft:#F8F2EF;
+  --ink:#DEC3B3; --inkfg:#3E322C;
+  --hero:linear-gradient(120deg,#F8F2EF 0%,#F8F2EF 45%,#E7EBEE 100%);
+  --font:"Anuphan","IBM Plex Sans Thai",-apple-system,"PingFang SC","Noto Sans SC",sans-serif;
+  color-scheme:light;
+  --serif:"Playfair Display","Noto Serif Thai",Georgia,serif;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zh{font-family:"PingFang SC","Noto Sans SC",sans-serif}
+
+/* hero */
+.hero{background:var(--hero);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:18px;box-shadow:0 6px 24px rgba(60,70,90,.06)}
+.hero-top{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.hero-top>div:first-child{min-width:0;flex:1 1 380px}
+.badge{display:inline-block;background:var(--chip);color:var(--chipfg);border:1px solid var(--sand);padding:3px 14px;border-radius:999px;font-size:13px;font-weight:500}
+h1{letter-spacing:-.01em;font-family:var(--serif);font-size:clamp(28px,5.2vw,44px);line-height:1.2;margin:10px 0 6px;font-weight:500;text-wrap:balance}
+h1 em{font-style:italic;font-variant-numeric:lining-nums}
+.dayhead h2{font-family:var(--font);font-weight:600;letter-spacing:.01em}
+h1 em{color:var(--accent);font-family:var(--font)!important;font-style:normal!important;font-weight:300;font-size:.62em;letter-spacing:.04em;display:block;margin-top:2px}
+.line{background:var(--line2)!important;border-color:transparent!important}
+.sub{margin:0;color:var(--muted)}
+.flights{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.flight{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:10px 16px;font-size:14px}
+.flight.back{background:var(--metro);border-color:var(--line2)}
+.flight small{display:block;color:var(--muted);font-size:13px}
+.flight b{font-variant-numeric:tabular-nums}
+.flight small .fno{color:var(--fg);font-weight:600;letter-spacing:.03em;font-size:inherit}
+.hotel{border:1px solid var(--line);background:var(--soft);border-radius:16px;padding:14px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hotel>div{min-width:0}
+.hotel b{font-size:16px}
+.hotel .addr{color:var(--muted);font-size:13.5px}
+.hotel .addr .zh{color:var(--fg);font-weight:600}
+.seg [data-view]{text-decoration:none;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--metro);border:1px solid var(--line2);border-radius:16px;padding:5px;align-self:flex-start;max-width:100%}
+.seg [data-view]{border:0;background:transparent;color:var(--muted);padding:9px 16px;border-radius:12px;font-weight:500}
+.seg [data-view][aria-selected="true"]{background:var(--ink);color:var(--inkfg)}
+/* no-script fallback: tabs filter via :target */
+.nojs body:has(#view-guide:target) #view-plan,.nojs body:has(#view-guide:target) #view-check,
+.nojs body:has(#view-check:target) #view-plan,.nojs body:has(#view-check:target) #view-guide,
+.nojs body:not(:has(#view-guide:target,#view-check:target)) #view-guide,
+.nojs body:not(:has(#view-guide:target,#view-check:target)) #view-check{display:none!important}
+.nojs body:has(#view-guide:target,#view-check:target) .seg [data-view="plan"]{background:transparent;color:var(--muted)}
+.nojs body:has(#view-guide:target) .seg [data-view="guide"],.nojs body:has(#view-check:target) .seg [data-view="check"]{background:var(--ink);color:var(--inkfg)}
+
+/* controls */
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.day{border:1px solid var(--line2);background:var(--card);color:var(--fg);border-radius:999px;padding:7px 18px;white-space:nowrap}
+.day[aria-selected="true"]{background:var(--ink);color:var(--inkfg);border-color:var(--ink);font-weight:600}
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.filters .lbl{color:var(--muted);margin-right:4px}
+.chip{border:1px solid transparent;background:transparent;color:var(--muted);padding:5px 14px;border-radius:999px}
+.chip[aria-pressed="true"]{background:var(--metro);border-color:var(--line2);color:var(--fg);font-weight:600}
+.chip.all{margin-left:auto;background:var(--metro);border-color:var(--line2);color:var(--fg);font-weight:600}
+.chip.all[aria-pressed="true"]{background:var(--ink);color:var(--inkfg);border-color:var(--ink)}
+
+/* day + cards */
+.dayblock{display:flex;flex-direction:column;gap:12px}
+.dayhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:6px}
+.dayhead h2{margin:0;font-size:20px}
+.dayhead span{color:var(--muted);font-size:14px}
+.cards{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:118px 1fr;gap:4px 16px}
+.card .time{font-weight:600;font-variant-numeric:tabular-nums;font-size:14px;color:var(--fg)}
+.card .time small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.card .body{min-width:0;display:flex;flex-direction:column;gap:6px}
+.card h3{margin:0;font-size:16.5px;font-weight:600}
+.card h3 .zh{color:var(--muted);font-weight:400;margin-left:4px;font-size:15px}
+.card p{margin:0}
+.note{color:var(--muted);font-size:13.5px}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 9px;border-radius:999px;margin-right:4px;vertical-align:2px}
+.tag.food{background:var(--chip);color:var(--chipfg)}
+.tag.sight{background:var(--metro);color:var(--metrofg)}
+.tag.travel{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.btn{border:1px solid var(--line2);background:var(--card);color:var(--fg);font-size:13px;padding:4px 12px;border-radius:10px}
+.btn.metro{background:var(--metro);color:var(--metrofg);border-color:transparent;font-weight:600}
+.btn.metro[aria-expanded="true"]{background:var(--ink);color:var(--inkfg)}
+
+.transit{border:1px solid var(--line2);border-radius:12px;overflow:hidden;margin-top:4px}
+.transit .grid{display:grid;grid-template-columns:1fr auto}
+.transit .st{padding:10px 12px;background:var(--metro);color:var(--metrofg);min-width:0}
+.transit .st b{font-size:15px}
+.transit .st .en{font-size:12.5px;margin-left:6px}
+.line{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:6px;background:var(--card);color:var(--metrofg);border:1px solid var(--line2);margin:4px 4px 0 0}
+.transit .ex{padding:10px 14px;background:var(--card);border-left:1px solid var(--line2);text-align:center;min-width:104px;display:flex;flex-direction:column;justify-content:center}
+.transit .ex small{font-size:11px;color:var(--muted);letter-spacing:.06em}
+.transit .ex b{font-size:15px}
+.transit .walk{padding:8px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line2);background:var(--card)}
+
+.opt{border:1px dashed var(--sand);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.opt h4{margin:0;font-size:13px;color:var(--accent)}
+.opt ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.opt li{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:14px}
+.opt li .zh{color:var(--muted);margin-left:4px}
+
+/* guide & checklist */
+.ghead{margin:8px 0 0;font-size:18px}
+.gcard{grid-template-columns:1fr}
+.check{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+.check label{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start;cursor:pointer}
+.check label:last-child{border-bottom:0}
+.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--ink);flex:none}
+.check .t{font-weight:600}
+.check input:checked+div .t{text-decoration:line-through;color:var(--muted)}
+/* lang */
+.toprow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lang{display:inline-flex;gap:2px;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:3px}
+.lang a{text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;padding:4px 12px;border-radius:999px;cursor:pointer}
+.lang a[aria-pressed="true"]{background:var(--mist);color:var(--metrofg)}
+#view-trip{display:none;flex-direction:column;gap:14px}
+.iti{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.iti h2{font-family:var(--serif);font-weight:500;font-size:26px;margin:0;line-height:1.2}
+.iti h2 small{display:block;font-family:var(--font);font-size:16px;color:var(--muted);font-weight:500;margin-top:2px}
+.iti h3{margin:4px 0 0;font-size:15px;color:var(--accent);letter-spacing:.02em}
+.iti dl{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:0;margin:0;border-top:1px solid var(--line)}
+.iti dt,.iti dd{margin:0;padding:10px 4px;border-bottom:1px solid var(--line)}
+.iti dt{color:var(--muted);font-size:13.5px}
+.iti dd{font-size:15px}
+.iti .zh,.iti dt span{display:block;color:var(--muted);font-size:13.5px;font-family:"PingFang SC","Noto Sans SC",var(--font)}
+.iti dd b{font-weight:600}
+.iti ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.iti li{display:grid;grid-template-columns:minmax(150px,220px) 1fr;padding:10px 4px;border-bottom:1px solid var(--line)}
+.iti li>div:first-child{font-weight:600}
+.iti li ul{margin:0;padding-left:18px}
+.iti li ul li{display:list-item;border:0;padding:2px 0}
+.iti .planb{display:none}
+body.alt-b .iti .planb{display:block}
+body.alt-b .iti .plana{display:none}
+.iti .foot{font-size:13px;color:var(--muted)}
+body.en #view-trip{display:flex}
+body.en :is(.hotel,.seg,#view-plan,#view-guide,#view-check,.badge,.flights,.disclaim){display:none!important}
+.nojs body:has(#view-trip:target) #view-trip{display:flex}
+.nojs body:has(#view-trip:target) :is(.hotel,.seg,#view-plan,#view-guide,#view-check,.badge,.flights,.disclaim){display:none!important}
+.nojs body:has(#view-trip:target) .lang a[data-lang="th"]{background:transparent;color:var(--muted)}
+.nojs body:has(#view-trip:target) .lang a[data-lang="en"]{background:var(--mist);color:var(--metrofg)}
+@media (max-width:600px){.iti{padding:16px}.iti dl,.iti li{grid-template-columns:1fr}.iti dt{border-bottom:0;padding-bottom:0}.iti li>div:first-child{margin-bottom:4px}.iti h2{font-size:22px}}
+.disclaim{font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--inkfg);padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+/* sticky controls */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid transparent}
+.sticky.stuck{border-bottom-color:var(--line);box-shadow:0 8px 16px -12px rgba(74,67,64,.25)}
+.day .today{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;background:var(--metro);color:var(--metrofg);padding:0 7px;border-radius:999px}
+.day[aria-selected="true"] .today{background:var(--card)}
+/* timeline rail */
+.cards{position:relative;padding-left:22px}
+.cards::before{content:"";position:absolute;left:6px;top:14px;bottom:14px;width:2px;background:var(--line2);border-radius:2px}
+.card{position:relative}
+.card::before{content:"";position:absolute;left:-22px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--card);border:3px solid var(--sand);box-sizing:border-box}
+.card.c-sight::before{border-color:var(--line2)}
+.card.c-travel::before{border-color:var(--line)}
+.gcard::before{display:none}
+.altsw{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.altsw button{border:1px solid var(--line2);background:var(--card);color:var(--fg);border-radius:999px;padding:7px 16px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
+.altsw button[aria-pressed="true"]{background:var(--mist);border-color:var(--mist);color:var(--metrofg);font-weight:600}
+.altsw.static span{background:var(--mist);color:var(--metrofg);font-weight:600;border-radius:999px;padding:4px 14px;font-size:14px}
+.altsw.static small{color:var(--muted);font-size:12px}
+.daystats{display:flex;gap:6px;flex-wrap:wrap}
+.daystats span{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:1px 10px;border-radius:999px}
+a.btn{text-decoration:none;display:inline-block}
+.amapwrap{display:inline-flex;align-items:center;gap:6px}
+.amapweb{font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:2px;padding:4px 2px}
+.tag.book{background:var(--card);color:var(--accent);border:1px dashed var(--sand);cursor:pointer;font:inherit;font-size:11.5px;font-weight:600}
+.tag.book.done{color:var(--ok);border-style:solid;border-color:var(--ok)}
+@media (max-width:600px){
+  .hero{padding:18px}
+  .card{grid-template-columns:1fr}
+  .chip.all{margin-left:0}
+  .transit .ex{min-width:84px}
+}
+.short{display:none}
+.days::-webkit-scrollbar,.filters::-webkit-scrollbar{display:none}
+/* phone layout */
+@media (max-width:600px){
+  body{font-size:14.5px}
+  .wrap{padding-block:12px calc(88px + env(safe-area-inset-bottom,0px));gap:14px}
+  .long{display:none} .short{display:inline}
+  .hero{padding:16px;border-radius:20px;gap:14px}
+  .hero-top>div:first-child{flex-basis:100%}
+  h1{font-size:27px;margin:8px 0 4px}
+  .sub{font-size:13px;line-height:1.5}
+  .badge{font-size:12px}
+  .flights{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+  .flight{padding:8px 12px;font-size:13px}
+  .flight small{font-size:12px}
+  .flight{padding:8px 10px}
+  .flight b{font-size:12.5px;white-space:nowrap;letter-spacing:-.01em}
+  .hotel{padding:12px 14px;gap:10px}
+  .hotel b{font-size:15px}
+  .hotel .addr{font-size:12.5px}
+  .hotel .actions{width:100%}
+  /* tabs become a bottom bar */
+  .seg{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:0!important;border-width:1px 0 0;background:var(--card);
+       padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));box-shadow:0 -6px 18px -10px rgba(74,67,64,.3);max-width:none}
+  .seg [data-view]{padding:8px 4px;font-size:13px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.3}
+  .seg [data-view] .ic{font-size:18px}
+  /* sticky bar: single swipeable rows */
+  .sticky{gap:8px;padding-block:8px}
+  .days,.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+  .filters .lbl{display:none}
+  .chip{white-space:nowrap;padding:6px 12px;font-size:13px;border-color:var(--line2);background:var(--card)}
+  .chip.all{margin-left:0}
+  .day{padding:6px 14px;font-size:13.5px}
+  /* cards */
+  .dayhead{flex-direction:column;gap:0;margin-top:4px}
+  .dayhead h2{font-size:18px}
+  .dayhead span{font-size:13px}
+  .cards{padding-left:18px}
+  .cards::before{left:4px}
+  .card{grid-template-columns:1fr;padding:12px 14px;border-radius:14px;gap:4px}
+  .card::before{left:-19px;top:16px;width:11px;height:11px}
+  .card .time{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .card .time small{display:inline}
+  .card h3{font-size:15.5px;line-height:1.45}
+  .card h3 .zh{font-size:14px}
+  .actions{gap:6px}
+  .btn{min-height:36px;padding:6px 12px;font-size:13px;display:inline-flex;align-items:center}
+  .tag.book{min-height:0}
+  .transit .st{padding:8px 10px}
+  .transit .ex{min-width:76px;padding:8px 10px}
+  .transit .walk{font-size:12.5px}
+  .opt li{font-size:13px}
+  .check{padding:2px 14px}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body class="">
+
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="toprow"><span class="badge">🎄 Shanghai Winter Trip · 5 วัน 4 คืน</span>
+          <nav class="lang" aria-label="Language"><a href="#view-plan" data-lang="th" aria-pressed="true">ไทย</a><a href="#view-trip" data-lang="en" aria-pressed="false">🌐 EN · 中文</a></nav></div>
+        <h1>Shanghai Trip <em>❄️ 25–29 DEC 2026</em></h1>
+      </div>
+      <div class="flights">
+        <div class="flight"><small>✈️ ขาไป · <b class="fno">MU548</b> · 25 ธ.ค.</small><b>01:55 → 07:00 PVG</b></div>
+        <div class="flight back"><small>✈️ ขากลับ · <b class="fno">MU8613</b> · 29 ธ.ค.</small><b>19:00 PVG → 22:25</b></div>
+      </div>
+    </div>
+    <div class="hotel">
+      <div>
+        <b>🏨 The Treasury Hotel (People's Square / Nanjing East Rd)</b>
+        <div class="addr">ที่อยู่สำหรับปักหมุด DiDi / Amap: <span class="zh">上海市黄浦区汉口路678号</span> (No. 678 Hankou Rd)</div>
+      </div>
+      <div class="actions">
+        <button class="btn metro" data-toggle="hotel" aria-expanded="true">🚇 People's Sq · Exit 14 / 20</button>
+        <button class="btn" data-copy="上海市黄浦区汉口路678号">📋 คัดลอกที่อยู่</button>
+        <span id="hotelAmap" class="amapwrap"><a class="btn amap" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E5%B8%82%E9%BB%84%E6%B5%A6%E5%8C%BA%E6%B1%89%E5%8F%A3%E8%B7%AF678%E5%8F%B7&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></span>
+      </div>
+      <div id="hotelTransit" style="flex-basis:100%"><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>14 / 20</b></div></div>
+   
+   <div class="walk">🚶 เดินไปถนน 汉口路 (Hankou Rd) ~5–8 นาที หรือใช้สถานี 南京东路 ก็ได้</div></div></div>
+    </div>
+    <div class="seg" role="tablist">
+      <a role="tab" href="#view-plan" aria-selected="true" data-view="plan"><span class="ic">🗓️</span> <span class="long">แผนเที่ยวรายวัน</span><span class="short">แผนเที่ยว</span></a>
+      <a role="tab" href="#view-guide" aria-selected="false" data-view="guide"><span class="ic">🥢</span> <span class="long">คู่มือร้านอาหาร &amp; คาเฟ่</span><span class="short">ร้านอาหาร</span></a>
+      <a role="tab" href="#view-check" aria-selected="false" data-view="check"><span class="ic">✅</span> <span class="long">เช็กลิสต์การจอง</span><span class="short">เช็กลิสต์</span></a>
+    </div>
+  </section>
+
+  <section id="view-plan" style="display:flex;flex-direction:column;gap:14px">
+    <div class="sticky stuck" id="sticky">
+    <div class="days" role="tablist" id="days"><button class="day" role="tab" aria-selected="true" data-day="all">🗓️ ทั้งหมด 5 วัน</button><button class="day" role="tab" aria-selected="false" data-day="d1">🎄 วันที่ 1 · 25 ธ.ค.</button><button class="day" role="tab" aria-selected="false" data-day="d2">☕ วันที่ 2 · 26 ธ.ค.</button><button class="day" role="tab" aria-selected="false" data-day="d3">🛍️ วันที่ 3 · 27 ธ.ค.</button><button class="day" role="tab" aria-selected="false" data-day="d4">🏰 วันที่ 4 · 28 ธ.ค.</button><button class="day" role="tab" aria-selected="false" data-day="d5">✈️ วันที่ 5 · 29 ธ.ค.</button></div>
+    <div class="filters" id="filters">
+      <button class="chip all" aria-pressed="true" id="showAll">🚇 <span class="long">แสดงวิธีเดินทางทั้งหมด</span><span class="short">Metro ทั้งหมด</span></button>
+    </div>
+    </div>
+    <div id="timeline" style="display:flex;flex-direction:column;gap:18px"><div class="dayblock"><div class="dayhead"><h2>🎄 วันที่ 1 · ศ. 25 ธ.ค.</h2><span>ถึงเช้า ➔ Longhua Temple ➔ Fei Da Chu ➔ ตลาดคริสต์มาส ➔ Long Time Ago</span></div><div class="daystats"><span>6 ช่วง</span><span>📍 2 ที่เที่ยว</span><span>🥢 2 มื้อ/คาเฟ่</span><span>🎟️ 1 ต้องจอง</span></div><div class="cards"><article class="card c-travel"><div class="time">07:00–10:00</div><div class="body">
+    <h3><span class="tag travel">เดินทาง</span>ถึง PVG (MU548) ➔ DiDi ไปโรงแรม</h3>
+    <p>ผ่าน ตม. แล้วนั่ง DiDi ไปฝากกระเป๋าที่โรงแรม (Nanjing East Rd / People's Square) ~50–60 นาที</p>
+    <div class="actions"><button class="btn metro" data-toggle="d1-0" aria-expanded="true">🚇 People's Square · Exit 14 / 20</button>
+      <button class="btn" data-copy="人民广场">คัดลอกสถานี</button></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>14 / 20</b></div></div>
+   
+   <div class="walk">🚶 เดินไปถนน 汉口路 (Hankou Rd) ~5–8 นาที หรือใช้สถานี 南京东路 ก็ได้</div></div>
+    </div></article><article class="card c-sight"><div class="time">10:15–11:45<small>เช้า</small></div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Longhua Temple<span class="zh">龙华寺</span></h3>
+    <p>วัดพุทธเก่าแก่ที่สุดของเซี่ยงไฮ้ พร้อมเจดีย์ Longhua Pagoda (龙华塔) 7 ชั้นหน้าวัด ถนน 龙华路2853号</p><div class="note">💡 เปิดประมาณ 07:00–16:30 น. ค่าเข้า ~10 หยวน (ยังไม่ได้ยืนยัน เช็กใน Dianping/Amap ก่อนไป)</div>
+    <div class="actions"><button class="btn metro" data-toggle="d1-1" aria-expanded="true">🚇 Longhua · Exit 4</button>
+      <button class="btn" data-copy="龙华寺">คัดลอกชื่อจีน</button><button class="btn" data-copy="龙华">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%BE%99%E5%8D%8E%E5%AF%BA&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">龙华</b><span class="en">Longhua</span><div><span class="line">Line 11</span><span class="line">Line 12</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>4</b></div></div>
+   <div class="walk">🚕 ฝากกระเป๋าที่โรงแรมแล้วนั่ง DiDi ไปวัด ~25–30 นาที / ขากลับ DiDi ไป Fei Da Chu ~30 นาที</div>
+   <div class="walk">🚶 ทางออก 4 (龙华路 / 龙华寺) ฝั่งสาย 12 ป้ายบอกทางไปวัดเลย</div></div>
+    </div></article><article class="card c-food"><div class="time">12:15–13:30<small>กลางวัน</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Fei Da Chu<span class="zh">费大厨辣椒炒肉</span></h3>
+    <p>หมูผัดพริกสไตล์หูหนาน สาขา Mosaic Mall ชั้น 5 หรือ Raffles City ชั้น 7</p><div class="note">💡 กดคิวผ่าน WeChat / Dianping ก่อนถึงร้าน 30–60 นาที</div>
+    <div class="actions"><button class="btn metro" data-toggle="d1-2" aria-expanded="true">🚇 People's Square · Exit 15</button>
+      <button class="btn" data-copy="费大厨辣椒炒肉">คัดลอกชื่อจีน</button><button class="btn" data-copy="人民广场">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%B4%B9%E5%A4%A7%E5%8E%A8%E8%BE%A3%E6%A4%92%E7%82%92%E8%82%89&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>15</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 15 (福州路 / 来福士广场) ขึ้น Raffles City ชั้น 7 · ถ้าไปสาขา Mosaic Mall ใช้สถานี 南京东路 ทางออก 2 / 7 (河南中路)</div></div>
+    </div></article><article class="card c-travel"><div class="time">14:00–17:30</div><div class="body">
+    <h3><span class="tag travel">เดินทาง</span>เช็กอิน &amp; พัก</h3>
+    <p>งีบเอาแรงจากไฟล์ท 01:55 น. ถ้ายังไหว นั่ง Line 2 ไป 1 สถานีเดินเล่น Zhangyuan แทนวันสุดท้ายได้</p>
+    <div class="actions"><button class="btn metro" data-toggle="d1-3" aria-expanded="true">🚇 People's Square · Exit 14 / 20</button>
+      <button class="btn" data-copy="人民广场">คัดลอกสถานี</button></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>14 / 20</b></div></div>
+   
+   <div class="walk">🚶 เดินไปถนน 汉口路 (Hankou Rd) ~5–8 นาที หรือใช้สถานี 南京东路 ก็ได้</div></div>
+    </div></article><article class="card c-sight"><div class="time">18:00–20:15</div><div class="body">
+    <h3><button class="tag book" data-gocheck="1">ต้องจองล่วงหน้า</button><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>ตลาดคริสต์มาส Rockbund<span class="zh">洛克·外滩源 圣诞市集</span></h3>
+    <p>Christkindlmarkt ถนน Yuanmingyuan Rd แล้วเดินต่อชมไฟ The Bund</p><div class="note">💡 ต้องมีบัตรรอบ 18:00 น.</div>
+    <div class="actions"><button class="btn metro" data-toggle="d1-4" aria-expanded="true">🚇 East Nanjing Rd · Exit 6</button>
+      <button class="btn" data-copy="洛克·外滩源 圣诞市集">คัดลอกชื่อจีน</button><button class="btn" data-copy="南京东路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E6%B4%9B%E5%85%8B%C2%B7%E5%A4%96%E6%BB%A9%E6%BA%90%20%E5%9C%A3%E8%AF%9E%E5%B8%82%E9%9B%86&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">南京东路</b><span class="en">East Nanjing Rd</span><div><span class="line">Line 2</span><span class="line">Line 10</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>6</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 6 (宁波路 / 河南中路) ฝั่งสาย 10 ออกมาทางเหนือของถนนนานจิง เดินไปทาง The Bund ถึงถนน 圆明园路 ~8–10 นาที</div></div>
+    </div></article><article class="card c-food"><div class="time">20:30<small>มื้อดึก</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Long Time Ago<span class="zh">很久以前羊肉串</span></h3>
+    <p>ปิ้งย่างเนื้อแกะ สาขา Shanghai No. 1 Dept Store</p><div class="note">💡 กดรับคิวผ่าน WeChat Mini Program ตอนเดินตลาดคริสต์มาส</div>
+    <div class="actions"><button class="btn metro" data-toggle="d1-5" aria-expanded="true">🚇 People's Square · Exit 5</button>
+      <button class="btn" data-copy="很久以前羊肉串">คัดลอกชื่อจีน</button><button class="btn" data-copy="人民广场">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%BE%88%E4%B9%85%E4%BB%A5%E5%89%8D%E7%BE%8A%E8%82%89%E4%B8%B2&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>5</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 5 (南京路步行街) ห้าง 第一百货 อยู่หัวมุม 南京东路 / 西藏中路</div></div>
+    </div></article></div></div><div class="dayblock"><div class="dayhead"><h2>☕ วันที่ 2 · ส. 26 ธ.ค.</h2><span>RAC Coffee ➔ Anfu Rd ➔ Dingtele ➔ Huaihai &amp; Matcha Wang ➔ Gate M ➔ New Suki</span></div><div class="daystats"><span>7 ช่วง</span><span>📍 3 ที่เที่ยว</span><span>🥢 4 มื้อ/คาเฟ่</span></div><div class="cards"><article class="card c-food"><div class="time">08:30–09:45<small>เช้า</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>RAC Bar / RAC Coffee<span class="zh">RAC Bar 安福路</span></h3>
+    <p>บรันช์/กาแฟยอดฮิตถนน Anfu</p><div class="note">💡 ไป 08:30 น. เลี่ยงคิวยาววันเสาร์</div>
+    <div class="actions"><button class="btn metro" data-toggle="d2-0" aria-expanded="true">🚇 Changshu Rd · Exit 8</button>
+      <button class="btn" data-copy="RAC Bar 安福路">คัดลอกชื่อจีน</button><button class="btn" data-copy="常熟路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=RAC%20Bar%20%E5%AE%89%E7%A6%8F%E8%B7%AF&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">常熟路</b><span class="en">Changshu Rd</span><div><span class="line">Line 1</span><span class="line">Line 7</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>8</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 8 (常熟路 / 五原路) เดินไปถนน 安福路 ~5–8 นาที</div></div>
+    </div></article><article class="card c-sight"><div class="time">09:45–12:00</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Anfu Road &amp; Wukang Mansion<span class="zh">安福路 · 武康大楼</span></h3>
+    <p>เดินเล่นช้อปปิ้ง Anfu Rd แล้วถ่ายรูปตึก Wukang Mansion</p>
+    <div class="actions"><button class="btn metro" data-toggle="d2-1" aria-expanded="true">🚇 Jiaotong Univ. · Exit 1 / 7</button>
+      <button class="btn" data-copy="安福路 · 武康大楼">คัดลอกชื่อจีน</button><button class="btn" data-copy="交通大学">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%AE%89%E7%A6%8F%E8%B7%AF%20%C2%B7%20%E6%AD%A6%E5%BA%B7%E5%A4%A7%E6%A5%BC&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">交通大学</b><span class="en">Jiaotong Univ.</span><div><span class="line">Line 10</span><span class="line">Line 11</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>1 / 7</b></div></div>
+   
+   <div class="walk">🚶 Wukang Mansion: สถานี 交通大学 ทางออก 1 / 7 (华山路 / 淮海中路) เดิน ~5 นาที</div></div>
+    <div class="opt"><h4>☕ Optional · มีคาเฟ่นี้แถวนี้ด้วย</h4><ul><li><span><b>OPS</b></span><button class="btn" data-copy="OPS">คัดลอกชื่อ</button></li><li><span><b>Metal Hand</b><span class="zh">铁手咖啡</span></span><button class="btn" data-copy="铁手咖啡">คัดลอกชื่อ</button></li></ul><div class="note">ค้นชื่อร้านใน Amap แล้วเลือกสาขาที่ใกล้ที่สุด</div></div></div></article><article class="card c-food"><div class="time">12:15–13:30<small>กลางวัน</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Dingtele<span class="zh">顶特勒粥面馆</span></h3>
+    <p>บะหมี่ปลาเหลืองทอด &amp; โจ๊กซี่โครงหมู Lane 494 Huaihai Middle Rd เปิด 24 ชม.</p>
+    <div class="actions"><button class="btn metro" data-toggle="d2-2" aria-expanded="true">🚇 Huangpi South Rd · Exit 3</button>
+      <button class="btn" data-copy="顶特勒粥面馆">คัดลอกชื่อจีน</button><button class="btn" data-copy="一大会址·黄陂南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%A1%B6%E7%89%B9%E5%8B%92%E7%B2%A5%E9%9D%A2%E9%A6%86&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">一大会址·黄陂南路</b><span class="en">Huangpi South Rd</span><div><span class="line">Line 1</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>3</b></div></div>
+   <div class="walk">🚕 จาก Wukang Mansion นั่ง DiDi ~10 นาที มาลงปากซอย 淮海中路494弄</div>
+   <div class="walk">🚶 ทางออก 3 (马当路 / 淮海中路) แล้วเดินตาม 淮海中路 ไป Lane 494 ไม่กี่นาที กินเสร็จเดินต่อไป Matcha Wang ได้เลย</div></div>
+    </div></article><article class="card c-sight"><div class="time">13:30–15:30</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>ช้อปปิ้ง Huaihai Middle Rd<span class="zh">淮海中路</span></h3>
+    <p>โซนแฟชั่น HAUS NOWHERE, Songmont, Nikelab ฯลฯ</p>
+    <div class="actions"><button class="btn metro" data-toggle="d2-3" aria-expanded="true">🚇 South Shaanxi Rd · Exit 1 / 2</button>
+      <button class="btn" data-copy="淮海中路">คัดลอกชื่อจีน</button><button class="btn" data-copy="陕西南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E6%B7%AE%E6%B5%B7%E4%B8%AD%E8%B7%AF&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">陕西南路</b><span class="en">South Shaanxi Rd</span><div><span class="line">Line 1</span><span class="line">Line 10</span><span class="line">Line 12</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>1 / 2</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 1 / 2 (陕西南路 / 淮海中路) ขึ้นมาก็อยู่บนถนน 淮海中路 เลย</div></div>
+    <div class="opt"><h4>ถ้า Dingtele คิวยาว ร้านสำรองแถวนี้</h4><ul><li><span><b>Da Hu Chun</b><span class="zh">大壶春</span> · <span class="note">ซาลาเปาทอดน้ำ (生煎) เจ้าเก่าแก่</span></span><button class="btn" data-copy="大壶春">คัดลอก</button></li><li><span><b>Guangmingcun</b><span class="zh">光明邨大酒家</span> · <span class="note">ขนมไหว้พระจันทร์ไส้หมูสดอบร้อน (鲜肉月饼)</span></span><button class="btn" data-copy="光明邨大酒家">คัดลอก</button></li><li><span><b>A Niang Mian</b><span class="zh">阿娘面</span> · <span class="note">บะหมี่ปลาเหลือง (黄鱼面) 36 Sinan Rd</span></span><button class="btn" data-copy="阿娘面">คัดลอก</button></li><li><span><b>Lan Xin Restaurant</b><span class="zh">兰心餐厅</span> · <span class="note">อาหารเซี่ยงไฮ้ Bib Gourmand ร้านเล็ก ถนน Jinxian Rd</span></span><button class="btn" data-copy="兰心餐厅">คัดลอก</button></li><li><span><b>Lei Garden</b><span class="zh">利苑酒家</span> · <span class="note">ติ่มซำกวางตุ้งมิชลิน ชั้น 4 IAPM</span></span><button class="btn" data-copy="利苑酒家">คัดลอก</button></li></ul></div><div class="opt"><h4>☕ Optional · มีคาเฟ่นี้แถวนี้ด้วย</h4><ul><li><span><b>OPS</b></span><button class="btn" data-copy="OPS">คัดลอกชื่อ</button></li><li><span><b>Metal Hand</b><span class="zh">铁手咖啡</span></span><button class="btn" data-copy="铁手咖啡">คัดลอกชื่อ</button></li></ul><div class="note">ค้นชื่อร้านใน Amap แล้วเลือกสาขาที่ใกล้ที่สุด</div></div></div></article><article class="card c-food"><div class="time">แวะระหว่างทาง</div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Matcha Wang<span class="zh">抹茶王</span></h3>
+    <p>คาเฟ่มัทฉะ ชั้น 1 ตึก HAI550 (550 Huaihai Middle Rd)</p>
+    <div class="actions"><button class="btn metro" data-toggle="d2-4" aria-expanded="true">🚇 Huangpi South Rd · Exit 3</button>
+      <button class="btn" data-copy="抹茶王">คัดลอกชื่อจีน</button><button class="btn" data-copy="一大会址·黄陂南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E6%8A%B9%E8%8C%B6%E7%8E%8B&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">一大会址·黄陂南路</b><span class="en">Huangpi South Rd</span><div><span class="line">Line 1</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>3</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 3 (马当路 / 淮海中路) เดินตาม 淮海中路 ไปทางตะวันตกถึงตึก HAI550</div></div>
+    </div></article><article class="card c-sight"><div class="time">15:45–18:30</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Gate M West Bund Dream Center<span class="zh">西岸梦中心</span></h3>
+    <p>2266 Longteng Ave เปิด 10:00–22:00 น. เดินริมแม่น้ำ ดูพระอาทิตย์ตก คาเฟ่และร้านไลฟ์สไตล์</p>
+    <div class="actions"><button class="btn metro" data-toggle="d2-5" aria-expanded="true">🚇 Longyao Rd · Exit 1 / 4</button>
+      <button class="btn" data-copy="西岸梦中心">คัดลอกชื่อจีน</button><button class="btn" data-copy="龙耀路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%A5%BF%E5%B2%B8%E6%A2%A6%E4%B8%AD%E5%BF%83&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">龙耀路</b><span class="en">Longyao Rd</span><div><span class="line">Line 11</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>1 / 4</b></div></div>
+   <div class="walk">🚕 นั่ง DiDi จาก Huaihai ~15–20 นาที</div>
+   <div class="walk">🚶 ทางออก 1 / 4 (龙耀路) แล้วเดินไปทางริมแม่น้ำ</div></div>
+    </div></article><article class="card c-food"><div class="time">19:00–21:00<small>มื้อเย็น</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>New Sukiyaki<span class="zh">牛New寿喜烧</span></h3>
+    <p>บุฟเฟต์สุกี้ยากี้ สาขา Huaihai (ตึก MUJI 755 ชั้น 3) หรือ Mosaic Plaza ชั้น 3 (Nanjing East Rd)</p><div class="note">💡 กดคิวล่วงหน้าก่อนถึงร้าน 30–60 นาที</div>
+    <div class="actions"><button class="btn metro" data-toggle="d2-6" aria-expanded="true">🚇 South Shaanxi Rd · Exit 3 / 4</button>
+      <button class="btn" data-copy="牛New寿喜烧">คัดลอกชื่อจีน</button><button class="btn" data-copy="陕西南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E7%89%9BNew%E5%AF%BF%E5%96%9C%E7%83%A7&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">陕西南路</b><span class="en">South Shaanxi Rd</span><div><span class="line">Line 1</span><span class="line">Line 10</span><span class="line">Line 12</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>3 / 4</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 3 / 4 (茂名南路 / 淮海中路) เดินไปตึก MUJI 755 · สาขา Mosaic ใช้สถานี 南京东路 ใกล้โรงแรม</div></div>
+    </div></article></div></div><div class="dayblock"><div class="dayhead"><h2>🛍️ วันที่ 3 · อา. 27 ธ.ค.</h2><span>Canton 8 ➔ Bailian Outlet ➔ Yuyuan Garden ยามค่ำ</span></div><div class="daystats"><span>3 ช่วง</span><span>📍 2 ที่เที่ยว</span><span>🥢 1 มื้อ/คาเฟ่</span><span>🎟️ 1 ต้องจอง</span></div><div class="cards"><article class="card c-food"><div class="time">11:15–13:00<small>กลางวัน</small></div><div class="body">
+    <h3><button class="tag book" data-gocheck="1">ต้องจองล่วงหน้า</button><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Canton 8<span class="zh">喜粤8号</span></h3>
+    <p>ติ่มซำมิชลิน สาขาหลัก 63 Runan St (汝南街63号) ติ่มซำมีเฉพาะ 11:00–14:00 น.</p><div class="note">💡 ต้องจองโต๊ะล่วงหน้า</div>
+    <div class="actions"><button class="btn metro" data-toggle="d3-0" aria-expanded="true">🚇 Great World · Line 8</button>
+      <button class="btn" data-copy="喜粤8号">คัดลอกชื่อจีน</button><button class="btn" data-copy="大世界">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%96%9C%E7%B2%A48%E5%8F%B7&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">大世界</b><span class="en">Great World</span><div><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ดูป้ายหน้างาน</b></div></div>
+   <div class="walk">🚕 DiDi จากโรงแรม ~10–15 นาที</div>
+   <div class="walk">🚶 ถ้าใช้ Metro: ลง 大世界 แล้วเดินลงใต้ ~10–15 นาที</div></div>
+    </div></article><article class="card c-sight"><div class="time">13:30–17:30</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Bailian Qingpu Outlet<span class="zh">百联奥特莱斯广场 青浦</span></h3>
+    <p>ช้อปปิ้งถึง ~17:30 น. แล้วไปต่อ Yuyuan (วันอาทิตย์เปิด 09:00–21:30 น.)</p>
+    <div class="actions"><button class="btn metro" data-toggle="d3-1" aria-expanded="true">🚇 Zhaoxiang · Exit 1 / 2</button>
+      <button class="btn" data-copy="百联奥特莱斯广场 青浦">คัดลอกชื่อจีน</button><button class="btn" data-copy="赵巷">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E7%99%BE%E8%81%94%E5%A5%A5%E7%89%B9%E8%8E%B1%E6%96%AF%E5%B9%BF%E5%9C%BA%20%E9%9D%92%E6%B5%A6&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">赵巷</b><span class="en">Zhaoxiang</span><div><span class="line">Line 17</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>1 / 2</b></div></div>
+   <div class="walk">🚕 นั่ง DiDi ตรงไป ~35–45 นาที</div>
+   <div class="walk">🚶 ทางออก 1 / 2 (赵重公路 / 盈港东路) แล้วต่อ DiDi สั้นๆ ไป Outlet</div></div>
+    </div></article><article class="card c-sight"><div class="time">18:30–21:00<small>เย็น + มื้อเย็น</small></div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Yuyuan Garden &amp; Bazaar ยามค่ำ<span class="zh">豫园</span></h3>
+    <p>เดินชมตึกโบราณเปิดไฟยามค่ำ สะพานซิกแซก (九曲桥) และร้านค้าในย่าน Yuyuan Bazaar หามื้อเย็นในย่านนี้ได้เลย เช่น เสี่ยวหลงเปา Nanxiang (南翔馒头店)</p><div class="note">💡 ตัวสวน Yu Garden ด้านในปิดก่อนค่ำ (ราว 16:30–17:00 น.) ตอนเย็นจะได้ชมไฟและตลาดรอบสวน ถ้าอยากเข้าสวนด้านในต้องไปก่อนบ่ายสี่ครึ่ง (ยังไม่ได้ยืนยันเวลา)</div>
+    <div class="actions"><button class="btn metro" data-toggle="d3-2" aria-expanded="true">🚇 Yuyuan Garden · Exit 1 / 4</button>
+      <button class="btn" data-copy="豫园">คัดลอกชื่อจีน</button><button class="btn" data-copy="豫园">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%B1%AB%E5%9B%AD&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">豫园</b><span class="en">Yuyuan Garden</span><div><span class="line">Line 10</span><span class="line">Line 14</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>1 / 4</b></div></div>
+   <div class="walk">🚕 จาก Outlet นั่ง DiDi ตรงมา ~45–60 นาที (ระบุ 豫园) ขากลับโรงแรม DiDi ~10 นาที หรือเดินได้ ~20–25 นาที</div>
+   <div class="walk">🚶 สาย 10 ทางออก 1 / 4 (河南南路 / 人民路 · 豫园) หรือสาย 14 ทางออก 7</div></div>
+    </div></article></div></div><div class="dayblock"><div class="dayhead"><h2>🏰 วันที่ 4 · จ. 28 ธ.ค.</h2><span>Shanghai Disneyland ➔ Xiang Zi Kuan (กลางวัน) ➔ กลับโรงแรม</span></div><div class="altsw static"><span>แผน A · 🏰 Disney</span><small>หรือเลือกแผน B ด้านล่าง</small></div><div class="daystats"><span>4 ช่วง</span><span>📍 2 ที่เที่ยว</span><span>🥢 1 มื้อ/คาเฟ่</span><span>🎟️ 1 ต้องจอง</span></div><div class="cards"><article class="card c-sight"><div class="time">07:30/08:30–11:45<small>ช่วงเช้า</small></div><div class="body">
+    <h3><button class="tag book" data-gocheck="1">ต้องจองล่วงหน้า</button><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Shanghai Disneyland<span class="zh">上海迪士尼乐园</span></h3>
+    <p>เข้าปาร์คเช้า เล่นเครื่องเล่นยอดนิยมก่อนคนเยอะ แล้วออกไปกินกลางวันที่ Disneytown</p><div class="note">💡 ใช้ Early Park Entry Pass เข้า 07:30 น.</div>
+    <div class="actions"><button class="btn metro" data-toggle="d4a-0" aria-expanded="true">🚇 Disney Resort · Line 11</button>
+      <button class="btn" data-copy="上海迪士尼乐园">คัดลอกชื่อจีน</button><button class="btn" data-copy="迪士尼">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E8%BF%AA%E5%A3%AB%E5%B0%BC%E4%B9%90%E5%9B%AD&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">迪士尼</b><span class="en">Disney Resort</span><div><span class="line">Line 11</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ดูป้ายหน้างาน</b></div></div>
+   
+   <div class="walk">🚶 จากโรงแรม: Line 2 จาก 人民广场/南京东路 ไป 世纪大道 แล้วต่อ Line 11 ถึง 迪士尼 (~60–70 นาที) ทางออกเดินไปประตูปาร์คได้เลย</div></div>
+    </div></article><article class="card c-food"><div class="time">12:00–13:15<small>กลางวัน</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Xiang Zi Kuan<span class="zh">香滋宽</span></h3>
+    <p>อาหารเสฉวน ในโซน Disneytown (นอกประตูปาร์ค)</p><div class="note">💡 ออกจากปาร์คมากินแล้วต้องกลับเข้าใหม่ เช็กเงื่อนไขการกลับเข้าปาร์ค (re-entry) ในแอป Shanghai Disney Resort ก่อนออก</div>
+    <div class="note">🚕 เดินจากประตูปาร์คไป Disneytown ~10 นาที ผ่านทะเลสาบ Wishing Star Lake</div><div class="actions"><button class="btn" data-copy="香滋宽">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%A6%99%E6%BB%8B%E5%AE%BD&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><article class="card c-sight"><div class="time">13:30–18:00<small>บ่าย</small></div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>กลับเข้าปาร์ค เที่ยวต่อช่วงบ่าย</h3>
+    <p>เก็บเครื่องเล่นที่เหลือ ไม่รอดูพลุ</p>
+    
+    </div></article><article class="card c-travel"><div class="time">18:00–19:15</div><div class="body">
+    <h3><span class="tag travel">เดินทาง</span>กลับโรงแรม</h3>
+    <p>นั่ง Metro สาย 11 จาก 迪士尼 ไป 世纪大道 แล้วต่อสาย 2 ไป 南京东路 / 人民广场 (~60–70 นาที) หรือ DiDi ~45–60 นาที มื้อเย็นแถวโรงแรมตามสะดวก</p>
+    <div class="actions"><button class="btn metro" data-toggle="d4a-3" aria-expanded="true">🚇 People's Square · Exit 14 / 20</button>
+      <button class="btn" data-copy="人民广场">คัดลอกสถานี</button></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>14 / 20</b></div></div>
+   
+   <div class="walk">🚶 เดินไปถนน 汉口路 (Hankou Rd) ~5–8 นาที หรือใช้สถานี 南京东路 ก็ได้</div></div>
+    </div></article></div></div><div class="dayblock"><div class="dayhead"><h2>🏯 วันที่ 4 · จ. 28 ธ.ค.</h2><span>ซูโจว: Humble Administrator's Garden ➔ Pingjiang Rd ➔ Ping Chang Yuan ➔ Tiger Hill</span></div><div class="altsw static"><span>แผน B · 🏯 ซูโจว</span><small>ทางเลือกแทน Disney</small></div><div class="daystats"><span>7 ช่วง</span><span>📍 4 ที่เที่ยว</span><span>🥢 1 มื้อ/คาเฟ่</span><span>🎟️ 2 ต้องจอง</span></div><div class="cards"><article class="card c-travel"><div class="time">07:45–09:15<small>เช้า</small></div><div class="body">
+    <h3><button class="tag book" data-gocheck="1">ต้องจองล่วงหน้า</button><span class="tag travel">เดินทาง</span>รถไฟความเร็วสูงไปซูโจว<span class="zh">上海火车站</span></h3>
+    <p>นั่ง Metro สาย 1 จาก 人民广场 ไป 上海火车站 (2 สถานี) แล้วขึ้นรถไฟ G/D ไป 苏州站 ~25–35 นาที ต้องใช้พาสปอร์ตตอนเข้าสถานี</p><div class="note">💡 เผื่อเวลาเข้าสถานีและตรวจกระเป๋า ~30 นาที จองตั๋วล่วงหน้าทาง Trip.com / 12306</div>
+    <div class="actions"><button class="btn metro" data-toggle="d4b-0" aria-expanded="true">🚇 Shanghai Railway Stn · Line 1/Line 3/Line 4</button>
+      <button class="btn" data-copy="上海火车站">คัดลอกชื่อจีน</button><button class="btn" data-copy="上海火车站">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E7%81%AB%E8%BD%A6%E7%AB%99&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">上海火车站</b><span class="en">Shanghai Railway Stn</span><div><span class="line">Line 1</span><span class="line">Line 3</span><span class="line">Line 4</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ดูป้ายหน้างาน</b></div></div>
+   
+   <div class="walk">🚶 เดินตามป้าย 上海站 / Railway Station ไปโถงขาออก (进站) สแกนพาสปอร์ตเข้าได้เลย</div></div>
+    </div></article><article class="card c-sight"><div class="time">09:30–11:30</div><div class="body">
+    <h3><button class="tag book" data-gocheck="1">ต้องจองล่วงหน้า</button><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Humble Administrator's Garden<span class="zh">拙政园</span></h3>
+    <p>สวนจีนคลาสสิกที่ใหญ่ที่สุดในซูโจว มรดกโลก UNESCO บ่อน้ำ ศาลา และทางเดินคดเคี้ยว ใช้เวลา 2–2.5 ชม.</p><div class="note">💡 ตั๋วต้องจองชื่อจริงล่วงหน้าผ่าน WeChat Mini Program 拙政园 (ใช้พาสปอร์ต) ไปถึงช่วงเปิดเช้าคนน้อยกว่า · พิพิธภัณฑ์ซูโจวข้างกันปิดทุกวันจันทร์</div>
+    <div class="actions"><button class="btn metro" data-toggle="d4b-1" aria-expanded="true">🚇 Beisita (Suzhou) · Suzhou Line 4</button>
+      <button class="btn" data-copy="拙政园">คัดลอกชื่อจีน</button><button class="btn" data-copy="北寺塔">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%8B%8F%E5%B7%9E%E6%8B%99%E6%94%BF%E5%9B%AD&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">北寺塔</b><span class="en">Beisita (Suzhou)</span><div><span class="line">Suzhou Line 4</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ดูป้ายหน้างาน</b></div></div>
+   <div class="walk">🚕 จากสถานี 苏州站 นั่ง DiDi ~15 นาที หรือ Metro สาย 4 ไป 北寺塔 (2 สถานี)</div>
+   <div class="walk">🚶 เดินไปทางตะวันออกตามถนน 东北街 ~10–12 นาทีถึงประตูสวน</div></div>
+    </div></article><article class="card c-sight"><div class="time">11:30–12:30</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Pingjiang Road<span class="zh">平江路</span></h3>
+    <p>ถนนเลียบคลองโบราณ บ้านไม้ ร้านชา ขนม และของที่ระลึก เดินเล่นสบาย ๆ หรือนั่งเรือเล่นคลอง</p>
+    <div class="note">🚕 ปลายเหนือของถนนอยู่ใกล้สวน 拙政园 เดินตามถนน 东北街 ~8–10 นาที</div><div class="actions"><button class="btn" data-copy="平江路">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%8B%8F%E5%B7%9E%E5%B9%B3%E6%B1%9F%E8%B7%AF&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><article class="card c-food"><div class="time">12:45–13:45<small>กลางวัน</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Ping Chang Yuan<span class="zh">平阊园苏式面馆</span></h3>
+    <p>ร้านก๋วยเตี๋ยวน้ำสไตล์ซูโจว (苏式汤面) ย่าน 石路 / 山塘街 น้ำซุปใส มีหมูตงพอ (东坡肉) เป็นเมนูเด่น นั่งลานชั้นล่างบรรยากาศดี</p><div class="note">💡 คนเยอะช่วงเที่ยง ไปก่อน 12:30 หรือรอโต๊ะสักพัก</div>
+    <div class="note">🚕 DiDi จาก Pingjiang Rd ~15–20 นาที · จากร้านเดินไปหัวถนน 山塘街 ได้</div><div class="actions"><button class="btn" data-copy="平阊园苏式面馆">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%8B%8F%E5%B7%9E%20%E5%B9%B3%E9%98%8A%E5%9B%AD%E8%8B%8F%E5%BC%8F%E9%9D%A2%E9%A6%86&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><article class="card c-sight"><div class="time">13:45–14:30</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Shantang Street<span class="zh">山塘街</span></h3>
+    <p>ถนนริมคลองเก่า บ้านไม้ ร้านขนม เดินช่วงหัวถนนฝั่ง 石路 / 阊门 สั้น ๆ หลังกินข้าว</p><div class="note">💡 ถนนยาวไปถึง Tiger Hill ถ้ามีเวลาเหลือ กลับมาเดินช่วงค่ำตอนจุดโคมได้</div>
+    <div class="note">🚕 เดินจากร้าน Ping Chang Yuan ~5 นาที</div><div class="actions"><button class="btn" data-copy="山塘街">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%8B%8F%E5%B7%9E%E5%B1%B1%E5%A1%98%E8%A1%97&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><article class="card c-sight"><div class="time">14:45–16:45<small>บ่าย</small></div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Tiger Hill<span class="zh">虎丘</span></h3>
+    <p>เนินเขาประวัติศาสตร์ มีเจดีย์อิฐเอียง (云岩寺塔) อายุกว่าพันปี สวนและทางเดินขึ้นเขา ใช้เวลา ~1.5–2 ชม.</p><div class="note">💡 ฤดูหนาวปิดราว 17:00 น. เข้าก่อน 16:00 น. ซื้อตั๋วผ่าน WeChat Mini Program 虎丘 หรือหน้างานด้วยพาสปอร์ต</div>
+    <div class="note">🚕 DiDi จาก 山塘街 ~10–15 นาที · จาก 虎丘 ไปสถานี 苏州站 DiDi ~15 นาที</div><div class="actions"><button class="btn" data-copy="虎丘">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%8B%8F%E5%B7%9E%E8%99%8E%E4%B8%98%E5%B1%B1%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><article class="card c-travel"><div class="time">17:30–19:00</div><div class="body">
+    <h3><span class="tag travel">เดินทาง</span>รถไฟกลับเซี่ยงไฮ้</h3>
+    <p>DiDi จาก 虎丘 ไป 苏州站 ~15 นาที แล้วรถไฟ 苏州站 → 上海站 ~25–35 นาที ต่อ Metro สาย 1 ไป 人民广场 (2 สถานี) มื้อเย็นแถวโรงแรม</p>
+    <div class="actions"><button class="btn metro" data-toggle="d4b-6" aria-expanded="true">🚇 People's Square · Exit 14 / 20</button>
+      <button class="btn" data-copy="人民广场">คัดลอกสถานี</button></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>14 / 20</b></div></div>
+   
+   <div class="walk">🚶 เดินไปถนน 汉口路 (Hankou Rd) ~5–8 นาที หรือใช้สถานี 南京东路 ก็ได้</div></div>
+    </div></article></div></div><div class="dayblock"><div class="dayhead"><h2>✈️ วันที่ 5 · อ. 29 ธ.ค.</h2><span>Zhangyuan ➔ Taotaoju ➔ ของฝาก ➔ บินกลับ 19:00</span></div><div class="daystats"><span>5 ช่วง</span><span>📍 2 ที่เที่ยว</span><span>🥢 1 มื้อ/คาเฟ่</span></div><div class="cards"><article class="card c-travel"><div class="time">09:30</div><div class="body">
+    <h3><span class="tag travel">เดินทาง</span>เช็กเอาท์ + ฝากกระเป๋า</h3>
+    <p>ฝากไว้ที่โรงแรม</p>
+    <div class="actions"><button class="btn metro" data-toggle="d5-0" aria-expanded="true">🚇 People's Square · Exit 14 / 20</button>
+      <button class="btn" data-copy="人民广场">คัดลอกสถานี</button></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>14 / 20</b></div></div>
+   
+   <div class="walk">🚶 เดินไปถนน 汉口路 (Hankou Rd) ~5–8 นาที หรือใช้สถานี 南京东路 ก็ได้</div></div>
+    </div></article><article class="card c-sight"><div class="time">10:00–11:15</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>Zhangyuan<span class="zh">张园</span></h3>
+    <p>ย่านตึกอิฐชิคูเหมิน ร้านค้า/คาเฟ่เปิด ~10:00–22:00 น. ช่วงเช้าคนน้อย ถ่ายรูปสวย</p>
+    <div class="actions"><button class="btn metro" data-toggle="d5-1" aria-expanded="true">🚇 West Nanjing Rd · Exit 10 / 13 / 14</button>
+      <button class="btn" data-copy="张园">คัดลอกชื่อจีน</button><button class="btn" data-copy="南京西路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%BC%A0%E5%9B%AD&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">南京西路</b><span class="en">West Nanjing Rd</span><div><span class="line">Line 2</span><span class="line">Line 12</span><span class="line">Line 13</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>10 / 13 / 14</b></div></div>
+   
+   <div class="walk">🚶 จาก 人民广场 นั่ง Line 2 ไป 1 สถานี แล้วเดินเข้าซอยได้เลย</div></div>
+    <div class="opt"><h4>☕ Optional · มีคาเฟ่นี้แถวนี้ด้วย</h4><ul><li><span><b>OPS</b></span><button class="btn" data-copy="OPS">คัดลอกชื่อ</button></li><li><span><b>Metal Hand</b><span class="zh">铁手咖啡</span></span><button class="btn" data-copy="铁手咖啡">คัดลอกชื่อ</button></li></ul><div class="note">ค้นชื่อร้านใน Amap แล้วเลือกสาขาที่ใกล้ที่สุด</div></div></div></article><article class="card c-food"><div class="time">11:30–13:15<small>กลางวัน</small></div><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Taotaoju<span class="zh">陶陶居</span></h3>
+    <p>ติ่มซำกวางตุ้ง สาขา New World City ชั้น 7 เปิด 10:00–21:30 น.</p>
+    <div class="actions"><button class="btn metro" data-toggle="d5-2" aria-expanded="true">🚇 People's Square · Exit 5</button>
+      <button class="btn" data-copy="陶陶居">คัดลอกชื่อจีน</button><button class="btn" data-copy="人民广场">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%99%B6%E9%99%B6%E5%B1%85&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>5</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 5 (南京西路 / 新世界城) ขึ้นห้างไปชั้น 7</div></div>
+    </div></article><article class="card c-sight"><div class="time">13:30–15:15</div><div class="body">
+    <h3><span class="tag sight">แลนด์มาร์ก &amp; ช้อปปิ้ง</span>ของฝากแถว Nanjing Rd<span class="zh">国际饭店 · 好利来 · 泡泡玛特</span></h3>
+    <p>พายผีเสื้อ Park Hotel, Holiland, POP MART</p>
+    <div class="actions"><button class="btn metro" data-toggle="d5-3" aria-expanded="true">🚇 People's Square · Exit 8</button>
+      <button class="btn" data-copy="国际饭店 · 好利来 · 泡泡玛特">คัดลอกชื่อจีน</button><button class="btn" data-copy="人民广场">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%9B%BD%E9%99%85%E9%A5%AD%E5%BA%97%20%C2%B7%20%E5%A5%BD%E5%88%A9%E6%9D%A5%20%C2%B7%20%E6%B3%A1%E6%B3%A1%E7%8E%9B%E7%89%B9&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>8</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 8 (黄河路 / 国际饭店) ออกมาเจอ Park Hotel</div></div>
+    <div class="opt"><h4>☕ Optional · มีคาเฟ่นี้แถวนี้ด้วย</h4><ul><li><span><b>OPS</b></span><button class="btn" data-copy="OPS">คัดลอกชื่อ</button></li><li><span><b>Metal Hand</b><span class="zh">铁手咖啡</span></span><button class="btn" data-copy="铁手咖啡">คัดลอกชื่อ</button></li></ul><div class="note">ค้นชื่อร้านใน Amap แล้วเลือกสาขาที่ใกล้ที่สุด</div></div></div></article><article class="card c-travel"><div class="time">15:30</div><div class="body">
+    <h3><span class="tag travel">เดินทาง</span>รับกระเป๋า ➔ สนามบิน PVG</h3>
+    <p>DiDi ไปผู่ตง เช็กอินไฟล์ท MU8613 19:00 น. (ถึงไทย 22:25 น.)</p>
+    
+    </div></article></div></div></div>
+  </section>
+
+  <section id="view-guide" style="flex-direction: column; gap: 12px; display: flex;"><h2 class="ghead ghead-top" data-static="1">🥢 คู่มือร้านอาหาร &amp; คาเฟ่</h2><div id="guideList" style="display:flex;flex-direction:column;gap:10px"><h3 class="ghead">ร้านในแผน (9)</h3><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Fei Da Chu<span class="zh">费大厨辣椒炒肉</span></h3>
+    <p>หมูผัดพริกสไตล์หูหนาน สาขา Mosaic Mall ชั้น 5 หรือ Raffles City ชั้น 7</p><div class="note">💡 กดคิวผ่าน WeChat / Dianping ก่อนถึงร้าน 30–60 นาที</div>
+    <div class="actions"><button class="btn metro" data-toggle="g-feidachu" aria-expanded="true">🚇 People's Square · Exit 15</button>
+      <button class="btn" data-copy="费大厨辣椒炒肉">คัดลอกชื่อจีน</button><button class="btn" data-copy="人民广场">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%B4%B9%E5%A4%A7%E5%8E%A8%E8%BE%A3%E6%A4%92%E7%82%92%E8%82%89&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>15</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 15 (福州路 / 来福士广场) ขึ้น Raffles City ชั้น 7 · ถ้าไปสาขา Mosaic Mall ใช้สถานี 南京东路 ทางออก 2 / 7 (河南中路)</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Long Time Ago<span class="zh">很久以前羊肉串</span></h3>
+    <p>ปิ้งย่างเนื้อแกะ สาขา Shanghai No. 1 Dept Store</p><div class="note">💡 กดรับคิวผ่าน WeChat Mini Program ตอนเดินตลาดคริสต์มาส</div>
+    <div class="actions"><button class="btn metro" data-toggle="g-longtime" aria-expanded="true">🚇 People's Square · Exit 5</button>
+      <button class="btn" data-copy="很久以前羊肉串">คัดลอกชื่อจีน</button><button class="btn" data-copy="人民广场">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%BE%88%E4%B9%85%E4%BB%A5%E5%89%8D%E7%BE%8A%E8%82%89%E4%B8%B2&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>5</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 5 (南京路步行街) ห้าง 第一百货 อยู่หัวมุม 南京东路 / 西藏中路</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>RAC Bar / RAC Coffee<span class="zh">RAC Bar 安福路</span></h3>
+    <p>บรันช์/กาแฟยอดฮิตถนน Anfu</p><div class="note">💡 ไป 08:30 น. เลี่ยงคิวยาววันเสาร์</div>
+    <div class="actions"><button class="btn metro" data-toggle="g-rac" aria-expanded="true">🚇 Changshu Rd · Exit 8</button>
+      <button class="btn" data-copy="RAC Bar 安福路">คัดลอกชื่อจีน</button><button class="btn" data-copy="常熟路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=RAC%20Bar%20%E5%AE%89%E7%A6%8F%E8%B7%AF&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">常熟路</b><span class="en">Changshu Rd</span><div><span class="line">Line 1</span><span class="line">Line 7</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>8</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 8 (常熟路 / 五原路) เดินไปถนน 安福路 ~5–8 นาที</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Matcha Wang<span class="zh">抹茶王</span></h3>
+    <p>คาเฟ่มัทฉะ ชั้น 1 ตึก HAI550 (550 Huaihai Middle Rd)</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-matcha" aria-expanded="true">🚇 Huangpi South Rd · Exit 3</button>
+      <button class="btn" data-copy="抹茶王">คัดลอกชื่อจีน</button><button class="btn" data-copy="一大会址·黄陂南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E6%8A%B9%E8%8C%B6%E7%8E%8B&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">一大会址·黄陂南路</b><span class="en">Huangpi South Rd</span><div><span class="line">Line 1</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>3</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 3 (马当路 / 淮海中路) เดินตาม 淮海中路 ไปทางตะวันตกถึงตึก HAI550</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>New Sukiyaki<span class="zh">牛New寿喜烧</span></h3>
+    <p>บุฟเฟต์สุกี้ยากี้ สาขา Huaihai (ตึก MUJI 755 ชั้น 3) หรือ Mosaic Plaza ชั้น 3 (Nanjing East Rd)</p><div class="note">💡 กดคิวล่วงหน้าก่อนถึงร้าน 30–60 นาที</div>
+    <div class="actions"><button class="btn metro" data-toggle="g-sukiyaki" aria-expanded="true">🚇 South Shaanxi Rd · Exit 3 / 4</button>
+      <button class="btn" data-copy="牛New寿喜烧">คัดลอกชื่อจีน</button><button class="btn" data-copy="陕西南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E7%89%9BNew%E5%AF%BF%E5%96%9C%E7%83%A7&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">陕西南路</b><span class="en">South Shaanxi Rd</span><div><span class="line">Line 1</span><span class="line">Line 10</span><span class="line">Line 12</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>3 / 4</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 3 / 4 (茂名南路 / 淮海中路) เดินไปตึก MUJI 755 · สาขา Mosaic ใช้สถานี 南京东路 ใกล้โรงแรม</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><button class="tag book" data-gocheck="1">ต้องจองล่วงหน้า</button><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Canton 8<span class="zh">喜粤8号</span></h3>
+    <p>ติ่มซำมิชลิน สาขาหลัก 63 Runan St (汝南街63号) ติ่มซำมีเฉพาะ 11:00–14:00 น.</p><div class="note">💡 ต้องจองโต๊ะล่วงหน้า</div>
+    <div class="actions"><button class="btn metro" data-toggle="g-canton8" aria-expanded="true">🚇 Great World · Line 8</button>
+      <button class="btn" data-copy="喜粤8号">คัดลอกชื่อจีน</button><button class="btn" data-copy="大世界">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%96%9C%E7%B2%A48%E5%8F%B7&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">大世界</b><span class="en">Great World</span><div><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ดูป้ายหน้างาน</b></div></div>
+   <div class="walk">🚕 DiDi จากโรงแรม ~10–15 นาที</div>
+   <div class="walk">🚶 ถ้าใช้ Metro: ลง 大世界 แล้วเดินลงใต้ ~10–15 นาที</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Dingtele<span class="zh">顶特勒粥面馆</span></h3>
+    <p>บะหมี่ปลาเหลืองทอด &amp; โจ๊กซี่โครงหมู Lane 494 Huaihai Middle Rd เปิด 24 ชม.</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-dingtele" aria-expanded="true">🚇 Huangpi South Rd · Exit 3</button>
+      <button class="btn" data-copy="顶特勒粥面馆">คัดลอกชื่อจีน</button><button class="btn" data-copy="一大会址·黄陂南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%A1%B6%E7%89%B9%E5%8B%92%E7%B2%A5%E9%9D%A2%E9%A6%86&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">一大会址·黄陂南路</b><span class="en">Huangpi South Rd</span><div><span class="line">Line 1</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>3</b></div></div>
+   <div class="walk">🚕 จาก Wukang Mansion นั่ง DiDi ~10 นาที มาลงปากซอย 淮海中路494弄</div>
+   <div class="walk">🚶 ทางออก 3 (马当路 / 淮海中路) แล้วเดินตาม 淮海中路 ไป Lane 494 ไม่กี่นาที กินเสร็จเดินต่อไป Matcha Wang ได้เลย</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Xiang Zi Kuan<span class="zh">香滋宽</span></h3>
+    <p>อาหารเสฉวน ในโซน Disneytown (นอกประตูปาร์ค)</p><div class="note">💡 ออกจากปาร์คมากินแล้วต้องกลับเข้าใหม่ เช็กเงื่อนไขการกลับเข้าปาร์ค (re-entry) ในแอป Shanghai Disney Resort ก่อนออก</div>
+    <div class="note">🚕 เดินจากประตูปาร์คไป Disneytown ~10 นาที ผ่านทะเลสาบ Wishing Star Lake</div><div class="actions"><button class="btn" data-copy="香滋宽">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%A6%99%E6%BB%8B%E5%AE%BD&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Taotaoju<span class="zh">陶陶居</span></h3>
+    <p>ติ่มซำกวางตุ้ง สาขา New World City ชั้น 7 เปิด 10:00–21:30 น.</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-taotaoju" aria-expanded="true">🚇 People's Square · Exit 5</button>
+      <button class="btn" data-copy="陶陶居">คัดลอกชื่อจีน</button><button class="btn" data-copy="人民广场">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%99%B6%E9%99%B6%E5%B1%85&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">人民广场</b><span class="en">People's Square</span><div><span class="line">Line 1</span><span class="line">Line 2</span><span class="line">Line 8</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>5</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 5 (南京西路 / 新世界城) ขึ้นห้างไปชั้น 7</div></div>
+    </div></article><h3 class="ghead">ตัวเลือกเพิ่มเติมแถว Huaihai (5)</h3><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Da Hu Chun<span class="zh">大壶春</span></h3>
+    <p>ซาลาเปาทอดน้ำ (生煎) เจ้าเก่าแก่</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-dahuchun" aria-expanded="true">🚇 Huangpi South Rd · Line 1</button>
+      <button class="btn" data-copy="大壶春">คัดลอกชื่อจีน</button><button class="btn" data-copy="一大会址·黄陂南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%A4%A7%E5%A3%B6%E6%98%A5&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">一大会址·黄陂南路</b><span class="en">Huangpi South Rd</span><div><span class="line">Line 1</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ดูป้ายหน้างาน</b></div></div>
+   
+   <div class="walk">🚶 เช็กสาขาใกล้สุดใน Amap</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Guangmingcun<span class="zh">光明邨大酒家</span></h3>
+    <p>ขนมไหว้พระจันทร์ไส้หมูสดอบร้อน (鲜肉月饼)</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-guangming" aria-expanded="true">🚇 Huangpi South Rd · Exit 1 / 3</button>
+      <button class="btn" data-copy="光明邨大酒家">คัดลอกชื่อจีน</button><button class="btn" data-copy="一大会址·黄陂南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%85%89%E6%98%8E%E9%82%A8%E5%A4%A7%E9%85%92%E5%AE%B6&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">一大会址·黄陂南路</b><span class="en">Huangpi South Rd</span><div><span class="line">Line 1</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>1 / 3</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 1 / 3 (淮海中路) เดินไม่กี่นาที</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>A Niang Mian<span class="zh">阿娘面</span></h3>
+    <p>บะหมี่ปลาเหลือง (黄鱼面) 36 Sinan Rd</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-aniang" aria-expanded="true">🚇 Xintiandi · Line 10/Line 13</button>
+      <button class="btn" data-copy="阿娘面">คัดลอกชื่อจีน</button><button class="btn" data-copy="一大会址·新天地">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%98%BF%E5%A8%98%E9%9D%A2&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">一大会址·新天地</b><span class="en">Xintiandi</span><div><span class="line">Line 10</span><span class="line">Line 13</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ดูป้ายหน้างาน</b></div></div>
+   
+   <div class="walk">🚶 เดินไปทาง 思南路 ~10 นาที</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Lan Xin Restaurant<span class="zh">兰心餐厅</span></h3>
+    <p>อาหารเซี่ยงไฮ้ Bib Gourmand ร้านเล็ก ถนน Jinxian Rd</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-lanxin" aria-expanded="true">🚇 South Shaanxi Rd · Exit 3 / 4</button>
+      <button class="btn" data-copy="兰心餐厅">คัดลอกชื่อจีน</button><button class="btn" data-copy="陕西南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%85%B0%E5%BF%83%E9%A4%90%E5%8E%85&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">陕西南路</b><span class="en">South Shaanxi Rd</span><div><span class="line">Line 1</span><span class="line">Line 10</span><span class="line">Line 12</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>3 / 4</b></div></div>
+   
+   <div class="walk">🚶 ทางออก 3 / 4 (茂名南路 / 淮海中路) เดินขึ้นเหนือไปถนน 进贤路 ~10 นาที</div></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Lei Garden<span class="zh">利苑酒家</span></h3>
+    <p>ติ่มซำกวางตุ้งมิชลิน ชั้น 4 IAPM</p>
+    <div class="actions"><button class="btn metro" data-toggle="g-leigarden" aria-expanded="true">🚇 South Shaanxi Rd · Exit ทางเชื่อม IAPM</button>
+      <button class="btn" data-copy="利苑酒家">คัดลอกชื่อจีน</button><button class="btn" data-copy="陕西南路">คัดลอกสถานี</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E5%88%A9%E8%8B%91%E9%85%92%E5%AE%B6&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div><div class="transit"><div class="grid">
+   <div class="st"><b class="zh">陕西南路</b><span class="en">South Shaanxi Rd</span><div><span class="line">Line 1</span><span class="line">Line 10</span><span class="line">Line 12</span></div></div>
+   <div class="ex"><small>ทางออก</small><b>ทางเชื่อม IAPM</b></div></div>
+   
+   <div class="walk">🚶 จากโถงสาย 10 / 12 เดินตามป้ายทางเชื่อมใต้ดินเข้าห้าง IAPM (ชั้น LG2)</div></div>
+    </div></article><h3 class="ghead">คาเฟ่ Optional (2)</h3><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>OPS<span class="zh">OPS</span></h3>
+    <p>คาเฟ่ Optional มีหลายสาขาในเมือง ค้น "OPS" ใน Amap / Dianping เพื่อดูสาขาใกล้สุด</p>
+    <div class="actions"><button class="btn" data-copy="OPS">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=OPS&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Metal Hand<span class="zh">铁手咖啡</span></h3>
+    <p>คาเฟ่ specialty coffee มีหลายสาขา ค้น 铁手咖啡 ใน Amap / Dianping เพื่อดูสาขาใกล้สุด</p>
+    <div class="actions"><button class="btn" data-copy="铁手咖啡">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E9%93%81%E6%89%8B%E5%92%96%E5%95%A1&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article><h3 class="ghead">ซูโจว (แผน B วันที่ 4) (1)</h3><article class="card gcard"><div class="body">
+    <h3><span class="tag food">ร้านอาหาร &amp; คาเฟ่</span>Ping Chang Yuan<span class="zh">平阊园苏式面馆</span></h3>
+    <p>ร้านก๋วยเตี๋ยวน้ำสไตล์ซูโจว (苏式汤面) ย่าน 石路 / 山塘街 น้ำซุปใส มีหมูตงพอ (东坡肉) เป็นเมนูเด่น นั่งลานชั้นล่างบรรยากาศดี</p><div class="note">💡 คนเยอะช่วงเที่ยง ไปก่อน 12:30 หรือรอโต๊ะสักพัก</div>
+    <div class="note">🚕 DiDi จาก Pingjiang Rd ~15–20 นาที · จากร้านเดินไปหัวถนน 山塘街 ได้</div><div class="actions"><button class="btn" data-copy="平阊园苏式面馆">คัดลอกชื่อจีน</button><a class="btn amap" href="https://uri.amap.com/search?keyword=%E8%8B%8F%E5%B7%9E%20%E5%B9%B3%E9%98%8A%E5%9B%AD%E8%8B%8F%E5%BC%8F%E9%9D%A2%E9%A6%86&amp;city=310000&amp;callnative=1&amp;src=shanghaitrip" target="_blank" rel="noopener">🗺️ Amap</a></div>
+    </div></article></div></section>
+
+  <section id="view-check" style="flex-direction: column; gap: 12px; display: flex;"><h2 class="ghead ghead-top" data-static="1">✅ เช็กลิสต์การจอง</h2>
+    <div class="check" id="checklist"><label><input type="checkbox" id="chk-rockbund" data-chk="rockbund"><div><div class="t">บัตรตลาดคริสต์มาส Rockbund</div><div class="note">25 ธ.ค. รอบ 18:00 น. ทาง SmartShanghai หรือ WeChat SmTk</div></div></label><label><input type="checkbox" id="chk-canton8" data-chk="canton8"><div><div class="t">จองโต๊ะ Canton 8</div><div class="note">27 ธ.ค. มื้อกลางวัน ทางโทรศัพท์ +86 21 67337123 / WeChat / ให้โรงแรมช่วยจอง</div><div class="actions"><button class="btn" data-copy="+86 21 67337123">📋 คัดลอกเบอร์</button></div></div></label><label><input type="checkbox" id="chk-disney" data-chk="disney"><div><div class="t">ตั๋ว Shanghai Disneyland + Early Park Entry Pass</div><div class="note">28 ธ.ค. · ถ้าเลือกแผน A (Disney)</div></div></label><label><input type="checkbox" id="chk-sztrain" data-chk="sztrain"><div><div class="t">ตั๋วรถไฟ เซี่ยงไฮ้ ⇄ ซูโจว</div><div class="note">28 ธ.ค. · ถ้าเลือกแผน B (ซูโจว) จองทาง Trip.com / 12306 ใช้พาสปอร์ต ไป ~08:30 กลับ ~18:00</div></div></label><label><input type="checkbox" id="chk-zhuozheng" data-chk="zhuozheng"><div><div class="t">ตั๋ว Humble Administrator's Garden (拙政园)</div><div class="note">28 ธ.ค. · ถ้าเลือกแผน B จองชื่อจริงผ่าน WeChat Mini Program 拙政园</div></div></label><label><input type="checkbox" id="chk-queue" data-chk="queue"><div><div class="t">กดคิวร้านผ่าน WeChat / Dianping ในวันจริง</div><div class="note">Long Time Ago, Fei Da Chu, New Sukiyaki กดก่อนถึงร้าน 30–60 นาที</div></div></label></div>
+    <p class="note" style="margin:0">ติ๊กแล้วจะจำไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
+  </section>
+
+  <section id="view-trip" lang="en">
+    <div class="iti">
+      <h2>Travel Itinerary<small lang="zh-CN">旅行行程单</small></h2>
+      <dl>
+        <dt>Purpose of visit<span>入境目的</span></dt><dd><b>Tourism</b><span class="zh">旅游</span></dd>
+        <dt>Length of stay<span>停留时间</span></dt><dd><b>25 – 29 Dec 2026 · 5 days / 4 nights</b><span class="zh">2026年12月25日至29日 · 5天4晚</span></dd>
+        <dt>Arrival flight<span>入境航班</span></dt><dd><b>MU548</b> · 25 Dec 2026 · arrive Shanghai Pudong (PVG) 07:00<span class="zh">2026年12月25日 07:00 抵达上海浦东国际机场</span></dd>
+        <dt>Departure flight<span>离境航班</span></dt><dd><b>MU8613</b> · 29 Dec 2026 · depart Shanghai Pudong (PVG) 19:00 to Thailand<span class="zh">2026年12月29日 19:00 从上海浦东国际机场返回泰国（已订回程机票）</span></dd>
+        <dt>Accommodation<span>住宿酒店</span></dt><dd><b>The Treasury Hotel</b> · 4 nights (25–29 Dec)<br>No. 678 Hankou Road, Huangpu District, Shanghai<span class="zh">上海市黄浦区汉口路678号</span></dd>
+      </dl>
+      <h3>DAILY PLAN · 每日行程</h3>
+      <ol>
+        <li><div>Fri 25 Dec<span class="zh">12月25日 周五</span></div><ul>
+          <li>Arrive PVG, drop bags at hotel<span class="zh">抵达浦东机场，前往酒店</span></li>
+          <li>Longhua Temple<span class="zh">龙华寺</span></li>
+          <li>Rockbund Christmas Market &amp; The Bund<span class="zh">外滩源圣诞市集、外滩</span></li></ul></li>
+        <li><div>Sat 26 Dec<span class="zh">12月26日 周六</span></div><ul>
+          <li>Anfu Road &amp; Wukang Mansion<span class="zh">安福路、武康大楼</span></li>
+          <li>Huaihai Middle Road<span class="zh">淮海中路</span></li>
+          <li>West Bund Dream Center (Gate M)<span class="zh">西岸梦中心</span></li></ul></li>
+        <li><div>Sun 27 Dec<span class="zh">12月27日 周日</span></div><ul>
+          <li>Bailian Qingpu Outlets<span class="zh">百联青浦奥特莱斯</span></li>
+          <li>Yu Garden &amp; Bazaar<span class="zh">豫园</span></li></ul></li>
+        <li><div>Mon 28 Dec<span class="zh">12月28日 周一</span></div>
+          <ul class="plana"><li>Shanghai Disneyland<span class="zh">上海迪士尼乐园</span></li></ul>
+          <ul class="planb"><li>Day trip to Suzhou by train, return to Shanghai the same day<span class="zh">苏州一日游（乘火车，当天返回上海）</span></li>
+            <li>Humble Administrator's Garden<span class="zh">拙政园</span></li>
+            <li>Pingjiang Road<span class="zh">平江路</span></li>
+            <li>Tiger Hill<span class="zh">虎丘</span></li></ul></li>
+        <li><div>Tue 29 Dec<span class="zh">12月29日 周二</span></div><ul>
+          <li>Zhangyuan &amp; Nanjing Road<span class="zh">张园、南京路</span></li>
+          <li>Depart from PVG, flight MU8613 19:00<span class="zh">19:00 从浦东机场离境（MU8613）</span></li></ul></li>
+      </ol>
+      <p class="foot">All nights at the hotel above. 全程入住以上酒店。</p>
+    </div>
+  </section>
+
+  <div class="disclaim">เลขทางออกอ้างอิงจากตารางทางออกของแต่ละสถานีใน Wikipedia ภาษาจีน ที่เขียนว่า “ดูป้ายหน้างาน” คือยังหาข้อมูลไม่ได้ ให้เช็กใน Metro大都会 หรือ Amap ก่อนออกจากสถานี เวลาเปิด-ปิดร้านอาจเปลี่ยนช่วงเทศกาล</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+document.documentElement.classList.remove("nojs");
+const L1="Line 1",L2="Line 2",L7="Line 7",L8="Line 8",L10="Line 10",L11="Line 11",L12="Line 12",L13="Line 13",L17="Line 17";
+const ST={
+  peoples:{st:"人民广场",en:"People's Square",lines:[L1,L2,L8]},
+  nje:{st:"南京东路",en:"East Nanjing Rd",lines:[L2,L10]},
+  njw:{st:"南京西路",en:"West Nanjing Rd",lines:[L2,L12,L13]},
+  shaanxi:{st:"陕西南路",en:"South Shaanxi Rd",lines:[L1,L10,L12]},
+  changshu:{st:"常熟路",en:"Changshu Rd",lines:[L1,L7]},
+  jiaoda:{st:"交通大学",en:"Jiaotong Univ.",lines:[L10,L11]},
+  xtd:{st:"一大会址·新天地",en:"Xintiandi",lines:[L10,L13]},
+  hpnl:{st:"一大会址·黄陂南路",en:"Huangpi South Rd",lines:[L1]},
+  longyao:{st:"龙耀路",en:"Longyao Rd",lines:[L11]},
+  longhua:{st:"龙华",en:"Longhua",lines:[L11,L12]},
+  yuyuan:{st:"豫园",en:"Yuyuan Garden",lines:[L10,"Line 14"]},
+  dashijie:{st:"大世界",en:"Great World",lines:[L8]},
+  zhaoxiang:{st:"赵巷",en:"Zhaoxiang",lines:[L17]},
+  disney:{st:"迪士尼",en:"Disney Resort",lines:[L11]},
+  shstation:{st:"上海火车站",en:"Shanghai Railway Stn",lines:[L1,"Line 3","Line 4"]},
+  beisita:{st:"北寺塔",en:"Beisita (Suzhou)",lines:["Suzhou Line 4"]},
+};
+const T=(s,exit,walk)=>({...ST[s],exit:exit||"ดูป้ายหน้างาน",walk});
+
+const PL={
+  hotel:{name:"The Treasury Hotel",zh:"上海市黄浦区汉口路678号",t:T("peoples","14 / 20","เดินไปถนน 汉口路 (Hankou Rd) ~5–8 นาที หรือใช้สถานี 南京东路 ก็ได้")},
+  feidachu:{name:"Fei Da Chu",zh:"费大厨辣椒炒肉",cat:"food",desc:"หมูผัดพริกสไตล์หูหนาน สาขา Mosaic Mall ชั้น 5 หรือ Raffles City ชั้น 7",note:"กดคิวผ่าน WeChat / Dianping ก่อนถึงร้าน 30–60 นาที",
+    t:T("peoples","15","ทางออก 15 (福州路 / 来福士广场) ขึ้น Raffles City ชั้น 7 · ถ้าไปสาขา Mosaic Mall ใช้สถานี 南京东路 ทางออก 2 / 7 (河南中路)")},
+  rockbund:{book:"rockbund",name:"ตลาดคริสต์มาส Rockbund",zh:"洛克·外滩源 圣诞市集",cat:"sight",desc:"Christkindlmarkt ถนน Yuanmingyuan Rd แล้วเดินต่อชมไฟ The Bund",note:"ต้องมีบัตรรอบ 18:00 น.",
+    t:T("nje",null,"เดินไปทาง The Bund แล้วเลี้ยวซ้ายขึ้นเหนือไปถนน 圆明园路 ~10–12 นาที")},
+  longtime:{name:"Long Time Ago",zh:"很久以前羊肉串",cat:"food",desc:"ปิ้งย่างเนื้อแกะ สาขา Shanghai No. 1 Dept Store",note:"กดรับคิวผ่าน WeChat Mini Program ตอนเดินตลาดคริสต์มาส",
+    t:T("peoples",null,"ห้าง 第一百货 อยู่หัวมุมถนนนานจิงกับ 西藏中路 เดินจากโรงแรมได้")},
+  rac:{name:"RAC Bar / RAC Coffee",zh:"RAC Bar 安福路",cat:"food",desc:"บรันช์/กาแฟยอดฮิตถนน Anfu",note:"ไป 08:30 น. เลี่ยงคิวยาววันเสาร์",
+    t:T("changshu",null,"เดินขึ้นเหนือไปถนน 安福路 ~8–10 นาที หรือ DiDi จากโรงแรม ~20 นาที")},
+  anfu:{cafes:true,name:"Anfu Road & Wukang Mansion",zh:"安福路 · 武康大楼",cat:"sight",desc:"เดินเล่นช้อปปิ้ง Anfu Rd แล้วถ่ายรูปตึก Wukang Mansion",
+    t:T("jiaoda",null,"จาก Anfu Rd เดินไปทางตะวันตก ~10 นาทีถึง 武康大楼 (หัวมุม 淮海中路 / 武康路)")},
+  huaihai:{cafes:true,name:"ช้อปปิ้ง Huaihai Middle Rd",zh:"淮海中路",cat:"sight",desc:"โซนแฟชั่น HAUS NOWHERE, Songmont, Nikelab ฯลฯ",
+    t:T("shaanxi",null,"เดินตาม 淮海中路 จาก Dingtele ได้เลย"),
+    opts:["dahuchun","guangming","aniang","lanxin","leigarden"],optsTitle:"ถ้า Dingtele คิวยาว ร้านสำรองแถวนี้"},
+  matcha:{name:"Matcha Wang",zh:"抹茶王",cat:"food",desc:"คาเฟ่มัทฉะ ชั้น 1 ตึก HAI550 (550 Huaihai Middle Rd)",
+    t:T("hpnl",null,"ออกฝั่ง 淮海中路 เดินไปทางตะวันตก ~5 นาที")},
+  longhua:{name:"Longhua Temple",zh:"龙华寺",cat:"sight",desc:"วัดพุทธเก่าแก่ที่สุดของเซี่ยงไฮ้ พร้อมเจดีย์ Longhua Pagoda (龙华塔) 7 ชั้นหน้าวัด ถนน 龙华路2853号",note:"เปิดประมาณ 07:00–16:30 น. ค่าเข้า ~10 หยวน (ยังไม่ได้ยืนยัน เช็กใน Dianping/Amap ก่อนไป)",
+    didi:"ฝากกระเป๋าที่โรงแรมแล้วนั่ง DiDi ไปวัด ~25–30 นาที / ขากลับ DiDi ไป Fei Da Chu ~30 นาที", t:T("longhua",null,"ถ้าใช้ Metro: ลงสถานี 龙华 แล้วเดินไปทางถนน 龙华路 ~5–10 นาที")},
+  gatem:{name:"Gate M West Bund Dream Center",zh:"西岸梦中心",cat:"sight",desc:"2266 Longteng Ave เปิด 10:00–22:00 น. เดินริมแม่น้ำ ดูพระอาทิตย์ตก คาเฟ่และร้านไลฟ์สไตล์",
+    didi:"นั่ง DiDi จาก Huaihai ~15–20 นาที", t:T("longyao",null,"ถ้าใช้ Metro: ลง 龙耀路 แล้วเดินไปทางริมแม่น้ำ")},
+  sukiyaki:{name:"New Sukiyaki",zh:"牛New寿喜烧",cat:"food",desc:"บุฟเฟต์สุกี้ยากี้ สาขา Huaihai (ตึก MUJI 755 ชั้น 3) หรือ Mosaic Plaza ชั้น 3 (Nanjing East Rd)",note:"กดคิวล่วงหน้าก่อนถึงร้าน 30–60 นาที",
+    t:T("shaanxi",null,"สาขา Huaihai: ออกฝั่ง 淮海中路 เดิน ~5–8 นาที / สาขา Mosaic: ใช้สถานี 南京东路 ใกล้โรงแรม")},
+  canton8:{book:"canton8",name:"Canton 8",zh:"喜粤8号",cat:"food",desc:"ติ่มซำมิชลิน สาขาหลัก 63 Runan St (汝南街63号) ติ่มซำมีเฉพาะ 11:00–14:00 น.",note:"ต้องจองโต๊ะล่วงหน้า",
+    didi:"DiDi จากโรงแรม ~10–15 นาที", t:T("dashijie",null,"ถ้าใช้ Metro: ลง 大世界 แล้วเดินลงใต้ ~10–15 นาที")},
+  outlet:{name:"Bailian Qingpu Outlet",zh:"百联奥特莱斯广场 青浦",cat:"sight",desc:"ช้อปปิ้งถึง ~17:30 น. แล้วไปต่อ Yuyuan (วันอาทิตย์เปิด 09:00–21:30 น.)",
+    didi:"นั่ง DiDi ตรงไป ~35–45 นาที", t:T("zhaoxiang",null,"ถ้าใช้ Metro: Line 17 ลง 赵巷 แล้วต่อ DiDi/รถสั้นๆ")},
+  dingtele:{name:"Dingtele",zh:"顶特勒粥面馆",cat:"food",desc:"บะหมี่ปลาเหลืองทอด & โจ๊กซี่โครงหมู Lane 494 Huaihai Middle Rd เปิด 24 ชม.",
+    didi:"จาก Wukang Mansion นั่ง DiDi ~10 นาที มาลงปากซอย 淮海中路494弄", t:T("hpnl","3","ทางออก 3 (马当路 / 淮海中路) แล้วเดินตาม 淮海中路 ไป Lane 494 ไม่กี่นาที กินเสร็จเดินต่อไป Matcha Wang ได้เลย")},
+  disney:{book:"disney",name:"Shanghai Disneyland",zh:"上海迪士尼乐园",cat:"sight",desc:"เข้าปาร์คเช้า เล่นเครื่องเล่นยอดนิยมก่อนคนเยอะ แล้วออกไปกินกลางวันที่ Disneytown",note:"ใช้ Early Park Entry Pass เข้า 07:30 น.",
+    t:T("disney",null,"จากโรงแรม: Line 2 จาก 人民广场/南京东路 ไป 世纪大道 แล้วต่อ Line 11 ถึง 迪士尼 (~60–70 นาที) ทางออกเดินไปประตูปาร์คได้เลย")},
+  zhangyuan:{cafes:true,name:"Zhangyuan",zh:"张园",cat:"sight",desc:"ย่านตึกอิฐชิคูเหมิน ร้านค้า/คาเฟ่เปิด ~10:00–22:00 น. ช่วงเช้าคนน้อย ถ่ายรูปสวย",
+    t:T("njw","10 / 13 / 14","จาก 人民广场 นั่ง Line 2 ไป 1 สถานี แล้วเดินเข้าซอยได้เลย")},
+  taotaoju:{name:"Taotaoju",zh:"陶陶居",cat:"food",desc:"ติ่มซำกวางตุ้ง สาขา New World City ชั้น 7 เปิด 10:00–21:30 น.",
+    t:T("peoples",null,"ห้าง 新世界城 อยู่หัวมุมถนนนานจิงตะวันตก ติดสถานี")},
+  souvenir:{cafes:true,name:"ของฝากแถว Nanjing Rd",zh:"国际饭店 · 好利来 · 泡泡玛特",cat:"sight",desc:"พายผีเสื้อ Park Hotel, Holiland, POP MART",
+    t:T("peoples",null,"Park Hotel (国际饭店) อยู่ถนนนานจิงตะวันตก ตรงข้าม People's Park")},
+  yuyuan:{name:"Yuyuan Garden & Bazaar ยามค่ำ",zh:"豫园",cat:"sight",desc:"เดินชมตึกโบราณเปิดไฟยามค่ำ สะพานซิกแซก (九曲桥) และร้านค้าในย่าน Yuyuan Bazaar หามื้อเย็นในย่านนี้ได้เลย เช่น เสี่ยวหลงเปา Nanxiang (南翔馒头店)",
+    note:"ตัวสวน Yu Garden ด้านในปิดก่อนค่ำ (ราว 16:30–17:00 น.) ตอนเย็นจะได้ชมไฟและตลาดรอบสวน ถ้าอยากเข้าสวนด้านในต้องไปก่อนบ่ายสี่ครึ่ง (ยังไม่ได้ยืนยันเวลา)",
+    didi:"จาก Outlet นั่ง DiDi ตรงมา ~45–60 นาที (ระบุ 豫园) ขากลับโรงแรม DiDi ~10 นาที หรือเดินได้ ~20–25 นาที",
+    t:T("yuyuan",null,"เดินจากสถานีไปทางตลาด 豫园商城 ~5 นาที")},
+  xiangzikuan:{name:"Xiang Zi Kuan",zh:"香滋宽",cat:"food",desc:"อาหารเสฉวน ในโซน Disneytown (นอกประตูปาร์ค)",
+    note:"ออกจากปาร์คมากินแล้วต้องกลับเข้าใหม่ เช็กเงื่อนไขการกลับเข้าปาร์ค (re-entry) ในแอป Shanghai Disney Resort ก่อนออก",
+    didi:"เดินจากประตูปาร์คไป Disneytown ~10 นาที ผ่านทะเลสาบ Wishing Star Lake"},
+  ops:{name:"OPS",zh:"OPS",cat:"food",desc:"คาเฟ่ Optional มีหลายสาขาในเมือง ค้น \"OPS\" ใน Amap / Dianping เพื่อดูสาขาใกล้สุด"},
+  metalhand:{name:"Metal Hand",zh:"铁手咖啡",cat:"food",desc:"คาเฟ่ specialty coffee มีหลายสาขา ค้น 铁手咖啡 ใน Amap / Dianping เพื่อดูสาขาใกล้สุด"},
+  // extras around Huaihai
+  dahuchun:{name:"Da Hu Chun",zh:"大壶春",cat:"food",desc:"ซาลาเปาทอดน้ำ (生煎) เจ้าเก่าแก่",t:T("hpnl",null,"เช็กสาขาใกล้สุดใน Amap")},
+  guangming:{name:"Guangmingcun",zh:"光明邨大酒家",cat:"food",desc:"ขนมไหว้พระจันทร์ไส้หมูสดอบร้อน (鲜肉月饼)",t:T("hpnl",null,"ริมถนน 淮海中路 เดินไม่กี่นาที")},
+  aniang:{name:"A Niang Mian",zh:"阿娘面",cat:"food",desc:"บะหมี่ปลาเหลือง (黄鱼面) 36 Sinan Rd",t:T("xtd",null,"เดินไปทาง 思南路 ~10 นาที")},
+  lanxin:{name:"Lan Xin Restaurant",zh:"兰心餐厅",cat:"food",desc:"อาหารเซี่ยงไฮ้ Bib Gourmand ร้านเล็ก ถนน Jinxian Rd",t:T("shaanxi",null,"เดินจาก IAPM ~10–15 นาที")},
+  leigarden:{name:"Lei Garden",zh:"利苑酒家",cat:"food",desc:"ติ่มซำกวางตุ้งมิชลิน ชั้น 4 IAPM",t:T("shaanxi","ทางเชื่อม IAPM","จากโถงสาย 10 / 12 เดินตามป้ายทางเชื่อมใต้ดินเข้าห้าง IAPM (ชั้น LG2)")},
+};
+Object.assign(PL,{
+  suzhoutrain:{name:"รถไฟความเร็วสูงไปซูโจว",zh:"上海火车站",cat:"travel",book:"sztrain",desc:"นั่ง Metro สาย 1 จาก 人民广场 ไป 上海火车站 (2 สถานี) แล้วขึ้นรถไฟ G/D ไป 苏州站 ~25–35 นาที ต้องใช้พาสปอร์ตตอนเข้าสถานี",note:"เผื่อเวลาเข้าสถานีและตรวจกระเป๋า ~30 นาที จองตั๋วล่วงหน้าทาง Trip.com / 12306",
+    t:T("shstation",null,"เดินตามป้าย 上海站 / Railway Station ไปโถงขาออก (进站) สแกนพาสปอร์ตเข้าได้เลย")},
+  zhuozheng:{book:"zhuozheng",name:"Humble Administrator's Garden",zh:"拙政园",amapQ:"苏州拙政园",cat:"sight",desc:"สวนจีนคลาสสิกที่ใหญ่ที่สุดในซูโจว มรดกโลก UNESCO บ่อน้ำ ศาลา และทางเดินคดเคี้ยว ใช้เวลา 2–2.5 ชม.",note:"ตั๋วต้องจองชื่อจริงล่วงหน้าผ่าน WeChat Mini Program 拙政园 (ใช้พาสปอร์ต) ไปถึงช่วงเปิดเช้าคนน้อยกว่า · พิพิธภัณฑ์ซูโจวข้างกันปิดทุกวันจันทร์",
+    didi:"จากสถานี 苏州站 นั่ง DiDi ~15 นาที หรือ Metro สาย 4 ไป 北寺塔 (2 สถานี)",
+    t:T("beisita",null,"เดินไปทางตะวันออกตามถนน 东北街 ~10–12 นาทีถึงประตูสวน")},
+  pingchang:{name:"Ping Chang Yuan",zh:"平阊园苏式面馆",amapQ:"苏州 平阊园苏式面馆",cat:"food",desc:"ร้านก๋วยเตี๋ยวน้ำสไตล์ซูโจว (苏式汤面) ย่าน 石路 / 山塘街 น้ำซุปใส มีหมูตงพอ (东坡肉) เป็นเมนูเด่น นั่งลานชั้นล่างบรรยากาศดี",note:"คนเยอะช่วงเที่ยง ไปก่อน 12:30 หรือรอโต๊ะสักพัก",
+    didi:"DiDi จาก Pingjiang Rd ~15–20 นาที · จากร้านเดินไปหัวถนน 山塘街 ได้"},
+  tigerhill:{name:"Tiger Hill",zh:"虎丘",amapQ:"苏州虎丘山风景名胜区",cat:"sight",desc:"เนินเขาประวัติศาสตร์ มีเจดีย์อิฐเอียง (云岩寺塔) อายุกว่าพันปี สวนและทางเดินขึ้นเขา ใช้เวลา ~1.5–2 ชม.",note:"ฤดูหนาวปิดราว 17:00 น. เข้าก่อน 16:00 น. ซื้อตั๋วผ่าน WeChat Mini Program 虎丘 หรือหน้างานด้วยพาสปอร์ต",
+    didi:"DiDi จาก 山塘街 ~10–15 นาที · จาก 虎丘 ไปสถานี 苏州站 DiDi ~15 นาที"},
+  pingjiang:{name:"Pingjiang Road",zh:"平江路",amapQ:"苏州平江路",cat:"sight",desc:"ถนนเลียบคลองโบราณ บ้านไม้ ร้านชา ขนม และของที่ระลึก เดินเล่นสบาย ๆ หรือนั่งเรือเล่นคลอง",
+    didi:"ปลายเหนือของถนนอยู่ใกล้สวน 拙政园 เดินตามถนน 东北街 ~8–10 นาที"},
+  shantang:{name:"Shantang Street",zh:"山塘街",amapQ:"苏州山塘街",cat:"sight",desc:"ถนนริมคลองเก่า บ้านไม้ ร้านขนม เดินช่วงหัวถนนฝั่ง 石路 / 阊门 สั้น ๆ หลังกินข้าว",note:"ถนนยาวไปถึง Tiger Hill ถ้ามีเวลาเหลือ กลับมาเดินช่วงค่ำตอนจุดโคมได้",
+    didi:"เดินจากร้าน Ping Chang Yuan ~5 นาที"},
+});
+const EXITS={"rockbund": "6", "longtime": "5", "rac": "8", "anfu": "1 / 7", "huaihai": "1 / 2", "matcha": "3", "sukiyaki": "3 / 4", "longhua": "4", "gatem": "1 / 4", "outlet": "1 / 2", "yuyuan": "1 / 4", "taotaoju": "5", "souvenir": "8", "guangming": "1 / 3", "lanxin": "3 / 4"};
+const WALKS={"rockbund": "ทางออก 6 (宁波路 / 河南中路) ฝั่งสาย 10 ออกมาทางเหนือของถนนนานจิง เดินไปทาง The Bund ถึงถนน 圆明园路 ~8–10 นาที", "longtime": "ทางออก 5 (南京路步行街) ห้าง 第一百货 อยู่หัวมุม 南京东路 / 西藏中路", "rac": "ทางออก 8 (常熟路 / 五原路) เดินไปถนน 安福路 ~5–8 นาที", "anfu": "Wukang Mansion: สถานี 交通大学 ทางออก 1 / 7 (华山路 / 淮海中路) เดิน ~5 นาที", "huaihai": "ทางออก 1 / 2 (陕西南路 / 淮海中路) ขึ้นมาก็อยู่บนถนน 淮海中路 เลย", "matcha": "ทางออก 3 (马当路 / 淮海中路) เดินตาม 淮海中路 ไปทางตะวันตกถึงตึก HAI550", "sukiyaki": "ทางออก 3 / 4 (茂名南路 / 淮海中路) เดินไปตึก MUJI 755 · สาขา Mosaic ใช้สถานี 南京东路 ใกล้โรงแรม", "longhua": "ทางออก 4 (龙华路 / 龙华寺) ฝั่งสาย 12 ป้ายบอกทางไปวัดเลย", "gatem": "ทางออก 1 / 4 (龙耀路) แล้วเดินไปทางริมแม่น้ำ", "outlet": "ทางออก 1 / 2 (赵重公路 / 盈港东路) แล้วต่อ DiDi สั้นๆ ไป Outlet", "yuyuan": "สาย 10 ทางออก 1 / 4 (河南南路 / 人民路 · 豫园) หรือสาย 14 ทางออก 7", "taotaoju": "ทางออก 5 (南京西路 / 新世界城) ขึ้นห้างไปชั้น 7", "souvenir": "ทางออก 8 (黄河路 / 国际饭店) ออกมาเจอ Park Hotel", "guangming": "ทางออก 1 / 3 (淮海中路) เดินไม่กี่นาที", "lanxin": "ทางออก 3 / 4 (茂名南路 / 淮海中路) เดินขึ้นเหนือไปถนน 进贤路 ~10 นาที"};
+for(const k in EXITS){if(PL[k]&&PL[k].t){PL[k].t={...PL[k].t,exit:EXITS[k],walk:WALKS[k]||PL[k].t.walk}}}
+const transfer=(name,desc,cat="travel")=>({name,desc,cat});
+
+const DAYS=[
+ {id:"d1",n:1,emo:"🎄",date:"ศ. 25 ธ.ค.",title:"ถึงเช้า ➔ Longhua Temple ➔ Fei Da Chu ➔ ตลาดคริสต์มาส ➔ Long Time Ago",items:[
+  ["07:00–10:00",transfer("ถึง PVG (MU548) ➔ DiDi ไปโรงแรม","ผ่าน ตม. แล้วนั่ง DiDi ไปฝากกระเป๋าที่โรงแรม (Nanjing East Rd / People's Square) ~50–60 นาที"),"hotel"],
+  ["10:15–11:45","longhua",null,"เช้า"],
+  ["12:15–13:30","feidachu",null,"กลางวัน"],
+  ["14:00–17:30",transfer("เช็กอิน & พัก","งีบเอาแรงจากไฟล์ท 01:55 น. ถ้ายังไหว นั่ง Line 2 ไป 1 สถานีเดินเล่น Zhangyuan แทนวันสุดท้ายได้"),"hotel"],
+  ["18:00–20:15","rockbund"],
+  ["20:30","longtime",null,"มื้อดึก"]]},
+ {id:"d2",n:2,emo:"☕",date:"ส. 26 ธ.ค.",title:"RAC Coffee ➔ Anfu Rd ➔ Dingtele ➔ Huaihai & Matcha Wang ➔ Gate M ➔ New Suki",items:[
+  ["08:30–09:45","rac",null,"เช้า"],
+  ["09:45–12:00","anfu"],
+  ["12:15–13:30","dingtele",null,"กลางวัน"],
+  ["13:30–15:30","huaihai"],
+  ["แวะระหว่างทาง","matcha"],
+  ["15:45–18:30","gatem"],
+  ["19:00–21:00","sukiyaki",null,"มื้อเย็น"]]},
+ {id:"d3",n:3,emo:"🛍️",date:"อา. 27 ธ.ค.",title:"Canton 8 ➔ Bailian Outlet ➔ Yuyuan Garden ยามค่ำ",items:[
+  ["11:15–13:00","canton8",null,"กลางวัน"],
+  ["13:30–17:30","outlet"],
+  ["18:30–21:00","yuyuan",null,"เย็น + มื้อเย็น"]]},
+ {id:"d4",n:4,emo:"🏰",date:"จ. 28 ธ.ค.",label:"🏰 Disney",title:"Shanghai Disneyland ➔ Xiang Zi Kuan (กลางวัน) ➔ กลับโรงแรม",items:[
+  ["07:30/08:30–11:45","disney",null,"ช่วงเช้า"],
+  ["12:00–13:15","xiangzikuan",null,"กลางวัน"],
+  ["13:30–18:00",{name:"กลับเข้าปาร์ค เที่ยวต่อช่วงบ่าย",cat:"sight",desc:"เก็บเครื่องเล่นที่เหลือ ไม่รอดูพลุ"},null,"บ่าย"],
+  ["18:00–19:15",transfer("กลับโรงแรม","นั่ง Metro สาย 11 จาก 迪士尼 ไป 世纪大道 แล้วต่อสาย 2 ไป 南京东路 / 人民广场 (~60–70 นาที) หรือ DiDi ~45–60 นาที มื้อเย็นแถวโรงแรมตามสะดวก"),"hotel"]],
+  alt:{emo:"🏯",label:"🏯 ซูโจว",title:"ซูโจว: Humble Administrator's Garden ➔ Pingjiang Rd ➔ Ping Chang Yuan ➔ Tiger Hill",items:[
+   ["07:45–09:15","suzhoutrain",null,"เช้า"],
+   ["09:30–11:30","zhuozheng"],
+   ["11:30–12:30","pingjiang"],
+   ["12:45–13:45","pingchang",null,"กลางวัน"],
+   ["13:45–14:30","shantang"],
+   ["14:45–16:45","tigerhill",null,"บ่าย"],
+   ["17:30–19:00",transfer("รถไฟกลับเซี่ยงไฮ้","DiDi จาก 虎丘 ไป 苏州站 ~15 นาที แล้วรถไฟ 苏州站 → 上海站 ~25–35 นาที ต่อ Metro สาย 1 ไป 人民广场 (2 สถานี) มื้อเย็นแถวโรงแรม"),"hotel"]]}},
+ {id:"d5",n:5,emo:"✈️",date:"อ. 29 ธ.ค.",title:"Zhangyuan ➔ Taotaoju ➔ ของฝาก ➔ บินกลับ 19:00",items:[
+  ["09:30",transfer("เช็กเอาท์ + ฝากกระเป๋า","ฝากไว้ที่โรงแรม"),"hotel"],
+  ["10:00–11:15","zhangyuan"],
+  ["11:30–13:15","taotaoju",null,"กลางวัน"],
+  ["13:30–15:15","souvenir"],
+  ["15:30",transfer("รับกระเป๋า ➔ สนามบิน PVG","DiDi ไปผู่ตง เช็กอินไฟล์ท MU8613 19:00 น. (ถึงไทย 22:25 น.)")]]},
+];
+
+const CHECK=[
+  ["rockbund","บัตรตลาดคริสต์มาส Rockbund","25 ธ.ค. รอบ 18:00 น. ทาง SmartShanghai หรือ WeChat SmTk"],
+  ["canton8","จองโต๊ะ Canton 8","27 ธ.ค. มื้อกลางวัน ทางโทรศัพท์ +86 21 67337123 / WeChat / ให้โรงแรมช่วยจอง","+86 21 67337123"],
+  ["disney","ตั๋ว Shanghai Disneyland + Early Park Entry Pass","28 ธ.ค. · ถ้าเลือกแผน A (Disney)"],
+  ["sztrain","ตั๋วรถไฟ เซี่ยงไฮ้ ⇄ ซูโจว","28 ธ.ค. · ถ้าเลือกแผน B (ซูโจว) จองทาง Trip.com / 12306 ใช้พาสปอร์ต ไป ~08:30 กลับ ~18:00"],
+  ["zhuozheng","ตั๋ว Humble Administrator's Garden (拙政园)","28 ธ.ค. · ถ้าเลือกแผน B จองชื่อจริงผ่าน WeChat Mini Program 拙政园"],
+  ["queue","กดคิวร้านผ่าน WeChat / Dianping ในวันจริง","Long Time Ago, Fei Da Chu, New Sukiyaki กดก่อนถึงร้าน 30–60 นาที"],
+];
+
+const store={get(k,d){try{const v=localStorage.getItem("sh-"+k);return v==null?d:v}catch(_){return d}},set(k,v){try{localStorage.setItem("sh-"+k,v)}catch(_){}}};
+const TRIP={d1:"2026-12-25",d2:"2026-12-26",d3:"2026-12-27",d4:"2026-12-28",d5:"2026-12-29"};
+const todayId=(()=>{try{const t=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai"}).format(new Date());return Object.keys(TRIP).find(k=>TRIP[k]===t)||null}catch(_){return null}})();
+const OS=(()=>{const u=navigator.userAgent||"";if(/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return "ios";if(/Android/.test(u))return "android";return "web"})();
+const amapWeb=q=>`https://uri.amap.com/search?keyword=${encodeURIComponent(q)}&city=310000&callnative=1&src=shanghaitrip`;
+const amapApp=q=>OS==="ios"?`iosamap://poi?sourceApplication=shanghaitrip&name=${encodeURIComponent(q)}`:OS==="android"?`androidamap://poi?sourceApplication=shanghaitrip&keywords=${encodeURIComponent(q)}&dev=0`:null;
+const amap=q=>{const app=amapApp(q);
+  return app?`<span class="amapwrap"><a class="btn amap" href="${esc(app)}">🗺️ เปิดแอป Amap</a><a class="amapweb" href="${esc(amapWeb(q))}" target="_blank" rel="noopener">เว็บ</a></span>`
+            :`<a class="btn amap" href="${esc(amapWeb(q))}" target="_blank" rel="noopener">🗺️ Amap</a>`};
+let day=todayId||store.get("day","all"),filter="all",openAll=false,altPick=store.get("alt","a"),altAll=false;const open=new Set();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const catTh={food:"ร้านอาหาร & คาเฟ่",sight:"แลนด์มาร์ก & ช้อปปิ้ง",travel:"เดินทาง"};
+
+function transitHTML(t,didi){
+  return `<div class="transit"><div class="grid">
+   <div class="st"><b class="zh">${esc(t.st)}</b><span class="en">${esc(t.en)}</span><div>${t.lines.map(l=>`<span class="line">${l}</span>`).join("")}</div></div>
+   <div class="ex"><small>ทางออก</small><b>${esc(t.exit)}</b></div></div>
+   ${didi?`<div class="walk">🚕 ${esc(didi)}</div>`:""}
+   <div class="walk">🚶 ${esc(t.walk)}</div></div>`;
+}
+const copyBtn=(txt,label)=>`<button class="btn" data-copy="${esc(txt)}">${label}</button>`;
+function bodyHTML(key,p,meta){
+  const isOpen=openAll||open.has(key);
+  const t=p.t;
+  let opts="";
+  if(p.opts) opts=`<div class="opt"><h4>${esc(p.optsTitle||"ตัวเลือกแถวนี้")}</h4><ul>${p.opts.map(k=>{const o=PL[k];return `<li><span><b>${esc(o.name)}</b><span class="zh">${esc(o.zh)}</span> · <span class="note">${esc(o.desc)}</span></span>${copyBtn(o.zh,"คัดลอก")}</li>`}).join("")}</ul></div>`;
+  const ck=loadChecks();
+  const book=p.book?`<button class="tag book${ck[p.book]?" done":""}" data-gocheck="1">${ck[p.book]?"✓ จองแล้ว":"ต้องจองล่วงหน้า"}</button>`:"";
+  return `<div class="body">
+    <h3>${book}<span class="tag ${p.cat}">${meta||catTh[p.cat]}</span>${esc(p.name)}${p.zh&&key!=="hotel"&&!p.hotelRef?`<span class="zh">${esc(p.zh)}</span>`:""}</h3>
+    <p>${esc(p.desc||"")}</p>${p.note?`<div class="note">💡 ${esc(p.note)}</div>`:""}
+    ${t?`<div class="actions"><button class="btn metro" data-toggle="${key}" aria-expanded="${isOpen}">🚇 ${esc(t.en)} · ${esc(t.exit==="ดูป้ายหน้างาน"?t.lines.join("/"):"Exit "+t.exit)}</button>
+      ${p.zh?copyBtn(p.zh,"คัดลอกชื่อจีน"):""}${copyBtn(t.st,"คัดลอกสถานี")}${p.zh&&!p.hotelRef?amap(p.amapQ||p.zh):""}</div>${isOpen?transitHTML(t,p.didi):""}`:(p.didi?`<div class="note">🚕 ${esc(p.didi)}</div>`:"")+(p.zh?`<div class="actions">${copyBtn(p.zh,"คัดลอกชื่อจีน")}${amap(p.amapQ||p.zh)}</div>`:"")}
+    ${opts}${p.cafes?`<div class="opt"><h4>☕ Optional · มีคาเฟ่นี้แถวนี้ด้วย</h4><ul>${["ops","metalhand"].map(k=>{const o=PL[k];return `<li><span><b>${esc(o.name)}</b>${o.zh!==o.name?`<span class="zh">${esc(o.zh)}</span>`:""}</span>${copyBtn(o.zh,"คัดลอกชื่อ")}</li>`}).join("")}</ul><div class="note">ค้นชื่อร้านใน Amap แล้วเลือกสาขาที่ใกล้ที่สุด</div></div>`:""}</div>`;
+}
+function renderPlan(){
+  document.body.classList.toggle("alt-b",altPick==="b");
+  $("#days").innerHTML=`<button class="day" role="tab" aria-selected="${day==="all"}" data-day="all">🗓️ ทั้งหมด 5 วัน</button>`+
+    DAYS.map(d=>`<button class="day" role="tab" aria-selected="${d.id===day}" data-day="${d.id}">${d.alt?(altPick==="b"?d.alt.emo:d.emo):d.emo} วันที่ ${d.n} · ${d.date.split(" ").slice(1).join(" ")}${d.id===todayId?`<span class="today">วันนี้</span>`:""}</button>`).join("");
+  const shown=DAYS.filter(d=>day==="all"||d.id===day);
+  const block=(d,plan,sw,pre)=>{
+    const items=plan.items,kp=d.id+pre;
+    const cards=items.map(([time,ref,_x,meta],i)=>{
+      let p=typeof ref==="string"?PL[ref]:{...ref};
+      if(typeof ref!=="string"&&_x==="hotel") p={...p,t:PL.hotel.t,hotelRef:true};
+      if(filter!=="all"&&p.cat!==filter) return "";
+      return `<article class="card c-${p.cat}"><div class="time">${esc(time)}${meta?`<small>${esc(meta)}</small>`:""}</div>${bodyHTML(kp+"-"+i,p,null)}</article>`;
+    }).join("");
+    if(!cards) return "";
+    const ps=items.map(([,r])=>typeof r==="string"?PL[r]:r);
+    const nFood=ps.filter(x=>x.cat==="food").length, nSight=ps.filter(x=>x.cat==="sight").length, nBook=ps.filter(x=>x.book).length;
+    const stats=`<div class="daystats"><span>${items.length} ช่วง</span>${nSight?`<span>📍 ${nSight} ที่เที่ยว</span>`:""}${nFood?`<span>🥢 ${nFood} มื้อ/คาเฟ่</span>`:""}${nBook?`<span>🎟️ ${nBook} ต้องจอง</span>`:""}</div>`;
+    return `<div class="dayblock"><div class="dayhead"><h2>${plan.emo} วันที่ ${d.n} · ${d.date}</h2><span>${esc(plan.title)}</span></div>${sw}${stats}<div class="cards">${cards}</div></div>`;
+  };
+  $("#timeline").innerHTML=shown.map(d=>{
+    if(!d.alt) return block(d,d,"","");
+    const plans=[["a",d],["b",d.alt]];
+    const sw=pick=>`<div class="altsw" role="group" aria-label="เลือกแผนวันที่ ${d.n}">${plans.map(([k,pl])=>`<button data-alt="${k}" aria-pressed="${k===pick}">แผน ${k.toUpperCase()} · ${pl.label}</button>`).join("")}</div>`;
+    if(altAll) return plans.map(([k,pl])=>block(d,pl,`<div class="altsw static"><span>แผน ${k.toUpperCase()} · ${pl.label}</span>${k==="a"?"<small>หรือเลือกแผน B ด้านล่าง</small>":"<small>ทางเลือกแทน Disney</small>"}</div>`,k)).join("");
+    return block(d,altPick==="b"?d.alt:d,sw(altPick),altPick==="b"?"b":"");
+  }).join("")||`<div class="disclaim">ไม่มีรายการในหมวดนี้</div>`;
+  document.querySelectorAll("#filters [data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filter));
+  $("#showAll").setAttribute("aria-pressed",openAll);
+  const c=$("#days"),el=c.querySelector('[aria-selected="true"]');
+  if(el) c.scrollLeft=el.offsetLeft-c.offsetLeft-(c.clientWidth-el.offsetWidth)/2;
+}
+function renderGuide(){
+  const groups=[["ร้านในแผน",["feidachu","longtime","rac","matcha","sukiyaki","canton8","dingtele","xiangzikuan","taotaoju"]],
+                ["ตัวเลือกเพิ่มเติมแถว Huaihai",["dahuchun","guangming","aniang","lanxin","leigarden"]],
+                ["คาเฟ่ Optional",["ops","metalhand"]],
+                ["ซูโจว (แผน B วันที่ 4)",["pingchang"]]];
+  $("#guideList").innerHTML=groups.map(([h,ks])=>`<h3 class="ghead">${h} (${ks.length})</h3>`+ks.map(k=>`<article class="card gcard">${bodyHTML("g-"+k,PL[k])}</article>`).join("")).join("");
+}
+function renderHotel(){
+  const isOpen=openAll||open.has("hotel");
+  $("#hotelTransit").innerHTML=isOpen?transitHTML(PL.hotel.t):"";
+  const ha=$("#hotelAmap");if(ha)ha.innerHTML=amap("上海市黄浦区汉口路678号");
+  document.querySelector('[data-toggle="hotel"]').setAttribute("aria-expanded",isOpen);
+}
+function loadChecks(){try{return JSON.parse(localStorage.getItem("sh-checks")||"{}")}catch(_){return {}}}
+function renderCheck(){
+  const c=loadChecks();
+  $("#checklist").innerHTML=CHECK.map(([id,t,d,phone])=>`<label><input type="checkbox" id="chk-${id}" data-chk="${id}" ${c[id]?"checked":""}><div><div class="t">${esc(t)}</div><div class="note">${esc(d)}</div>${phone?`<div class="actions">${copyBtn(phone,"📋 คัดลอกเบอร์")}</div>`:""}</div></label>`).join("");
+}
+function render(){renderPlan();renderGuide();renderHotel()}
+
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1600)}
+document.addEventListener("change",e=>{const id=e.target.dataset.chk;if(!id)return;const c=loadChecks();c[id]=e.target.checked;try{localStorage.setItem("sh-checks",JSON.stringify(c))}catch(_){};render()});
+function setLang(l){document.body.classList.toggle("en",l==="en");document.documentElement.lang=l==="en"?"en":"th";document.querySelectorAll(".lang [data-lang]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.lang===l));store.set("lang",l)}
+function showView(v){document.querySelectorAll(".seg [data-view]").forEach(x=>x.setAttribute("aria-selected",x.dataset.view===v));
+  ["plan","guide","check"].forEach(k=>{const el=$("#view-"+k);el.hidden=v!==k;el.style.display=el.hidden?"none":"flex"});store.set("view",v)}
+try{const st=$("#sticky");new IntersectionObserver(([en])=>st.classList.toggle("stuck",en.intersectionRatio<1),{threshold:[1],rootMargin:"-1px 0px 0px 0px"}).observe(st)}catch(_){}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,a[data-view],a[data-lang]");if(!b)return;
+  if(b.tagName==="A")e.preventDefault();
+  if(b.dataset.lang){setLang(b.dataset.lang);window.scrollTo({top:0});return}
+  if(b.dataset.view){showView(b.dataset.view);const sec=$("#view-"+b.dataset.view);if(sec.getBoundingClientRect().top<0)sec.scrollIntoView({block:"start"});return}
+  if(b.dataset.gocheck){showView("check");$("#view-check").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(b.dataset.day){day=b.dataset.day;store.set("day",day);renderPlan();const tl=$("#timeline");if(tl.getBoundingClientRect().top<0)window.scrollTo({top:window.scrollY+tl.getBoundingClientRect().top-$("#sticky").offsetHeight-8});return}
+  if(b.dataset.f){filter=b.dataset.f;renderPlan();return}
+  if(b.dataset.alt){altPick=b.dataset.alt;store.set("alt",altPick);renderPlan();return}
+  if(b.id==="showAll"){openAll=!openAll;render();return}
+  if(b.dataset.toggle){const k=b.dataset.toggle;open.has(k)?open.delete(k):open.add(k);render();return}
+  if(b.dataset.copy){e.preventDefault();const txt=b.dataset.copy;const ok=()=>toast("คัดลอกแล้ว: "+txt);
+    const fb=()=>{const s=document.createElement("span");s.textContent=txt;document.body.appendChild(s);const r=document.createRange();r.selectNodeContents(s);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);let done=false;try{done=document.execCommand("copy")}catch(_){}s.remove();done?ok():toast("กดค้างเพื่อคัดลอก: "+txt)};
+    try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(_){fb()}}
+});
+render();renderCheck();showView(store.get("view","plan"));setLang(store.get("lang","th"));
+</script>
+
+
+
+</body></html>
